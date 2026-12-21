@@ -40,7 +40,7 @@ class UpdateRepository @Inject constructor(
             val releaseWithAsset = ReleaseSelector
                 .eligibleReleases(releases, channel)
                 .firstNotNullOfOrNull { release ->
-                    AbiSelector.chooseBestApkAsset(release.assets)?.let { asset ->
+                    AbiSelector.chooseBestApkAsset(ArdaAssetFilter.playerAssets(release.assets))?.let { asset ->
                         release to asset
                     }
                 }

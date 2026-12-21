@@ -23,7 +23,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "My Application"
+rootProject.name = "ArdaPlayer"
 include(":app")
 include(":baselineprofile")
 include(":ffmpeg-decoder-downmix")

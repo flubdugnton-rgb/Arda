@@ -81,20 +81,18 @@ fun truthy(value: String?): Boolean {
 }
 
 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
-val useDebugReleaseSigning = env("CI_USE_DEBUG_SIGNING").equals("true", ignoreCase = true)
+val useDebugReleaseSigning = env("CI_USE_DEBUG_SIGNING").equals("true", ignoreCase = true) ||
+    env("ARDA_KEYSTORE_FILE").isNullOrBlank()
 val useLocalFfmpegDecoder = truthy(
     providers.gradleProperty("useLocalFfmpegDecoder").orNull
         ?: env("USE_LOCAL_FFMPEG_DECODER")
         ?: localProperties.getProperty("USE_LOCAL_FFMPEG_DECODER")
 )
-val releaseStoreFilePath = env("NUVIO_RELEASE_STORE_FILE")
-    ?: localProperties.getProperty("NUVIO_RELEASE_STORE_FILE")
-val releaseKeyAliasValue = env("NUVIO_RELEASE_KEY_ALIAS")
-    ?: localProperties.getProperty("NUVIO_RELEASE_KEY_ALIAS", "nuviotv")
-val releaseKeyPasswordValue = env("NUVIO_RELEASE_KEY_PASSWORD")
-    ?: localProperties.getProperty("NUVIO_RELEASE_KEY_PASSWORD", "815787")
-val releaseStorePasswordValue = env("NUVIO_RELEASE_STORE_PASSWORD")
-    ?: localProperties.getProperty("NUVIO_RELEASE_STORE_PASSWORD", "815787")
+// Arda release signing comes from CI secrets; with none set, release builds are signed with the debug key.
+val releaseStoreFilePath = env("ARDA_KEYSTORE_FILE")
+val releaseKeyAliasValue = env("ARDA_KEY_ALIAS")
+val releaseKeyPasswordValue = env("ARDA_KEY_PASSWORD")
+val releaseStorePasswordValue = env("ARDA_KEYSTORE_PASSWORD")
 
 android {
     namespace = "com.nuvio.tv"
@@ -102,12 +100,12 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.nuvio.tv"
+        applicationId = "app.arda.player"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1070
-        versionName = "1.1.0-beta.7"
+        versionCode = 1
+        versionName = "0.1.0"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "").ifBlank { "https://api.introdb.app/" }}\"")
@@ -154,8 +152,8 @@ android {
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")
-        buildConfigField("String", "GITHUB_REPO", "\"NuvioTV\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"flubdugnton-rgb\"")
+        buildConfigField("String", "GITHUB_REPO", "\"Arda\"")
         // The beta must never offer to replace itself with an upstream Nuvio release.
         buildConfigField("boolean", "IN_APP_UPDATES_ALLOWED", "true")
     }
@@ -195,7 +193,7 @@ android {
         create("release") {
             keyAlias = releaseKeyAliasValue
             keyPassword = releaseKeyPasswordValue
-            storeFile = releaseStoreFilePath?.let(::file) ?: file("../nuviotv.jks")
+            storeFile = releaseStoreFilePath?.let(::file)
             storePassword = releaseStorePasswordValue
         }
     }
@@ -266,15 +264,15 @@ android {
         }
         // Optimized build for testing on real TVs: release settings (R8, resource shrinking,
         // baseline profile) but signed with the debug keystore and installed as
-        // com.nuviobeta.tv so it upgrades the debug install in place, alongside stock Nuvio.
+        // app.arda.player.beta so it upgrades the debug install in place, alongside stock Nuvio.
         create("beta") {
             initWith(buildTypes.getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("beta"))
             buildConfigField("boolean", "IN_APP_UPDATES_ALLOWED", "true")
-            buildConfigField("String", "GITHUB_OWNER", buildConfigString("Laking22"))
-            buildConfigField("String", "GITHUB_REPO", buildConfigString("Nuvio-Echo"))
+            buildConfigField("String", "GITHUB_OWNER", buildConfigString("flubdugnton-rgb"))
+            buildConfigField("String", "GITHUB_REPO", buildConfigString("Arda"))
             matchingFallbacks += "release"
         }
         create("benchmark") {
@@ -368,10 +366,10 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
-        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuviobeta.tv")
+        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "app.arda.player.beta")
     }
     onVariants(selector().withBuildType("beta")) { variant ->
-        variant.applicationId.set("com.nuviobeta.tv")
+        variant.applicationId.set("app.arda.player.beta")
     }
 }
 
