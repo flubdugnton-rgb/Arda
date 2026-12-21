@@ -17,8 +17,11 @@ class ProfilesRepository(private val context: Context) {
 
     /** Returns once the player has published the new profile's Continue Watching. */
     suspend fun switchTo(profile: Profile): SwitchResult = withContext(Dispatchers.IO) {
-        runCatching { context.contentResolver.call(uri(profile.pkg), "switch_profile", profile.id.toString(), null) }
-            .getOrNull().let { SwitchResult.from(it?.getString("result")) }
+        // Unstable: if the player dies meanwhile, Android must not take the launcher down with it.
+        runCatching {
+            context.contentResolver.acquireUnstableContentProviderClient(uri(profile.pkg))
+                ?.use { it.call("switch_profile", profile.id.toString(), null) }
+        }.getOrNull().let { SwitchResult.from(it?.getString("result")) }
     }
 
     /** Opens the player on its own "who's watching", where a PIN is asked for. */

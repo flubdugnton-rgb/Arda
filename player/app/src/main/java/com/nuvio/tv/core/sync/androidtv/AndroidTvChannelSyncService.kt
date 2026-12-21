@@ -123,11 +123,11 @@ class AndroidTvChannelSyncService @Inject constructor(
             "Reconciling from cache: ${channelItems.size} items " +
                 "(${inProgressItems.size} in-progress, ${nextUpItems.size} next-up raw)"
         )
-        manager.reconcile(channelItems)
-
+        // Watch Next first: it is the row Arda Home shows, and a profile switch waits for it.
         runCatching {
             tvRecommendationManager.updateWatchNext(channelItems)
         }
+        manager.reconcile(channelItems)
     }
 
     /**

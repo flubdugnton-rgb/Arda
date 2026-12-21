@@ -66,6 +66,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSetup: () -> Unit) {
     // First load, Home, and the focused card's row going away: scroll both rows back to their start, wait for the first
     // card to be laid out, focus it. A row that changes while focus is somewhere else must not take it.
     var hasFocus by remember { mutableStateOf(false) }
+    var rowsFocused by remember { mutableStateOf(false) }
     var placedFor by remember { mutableIntStateOf(-1) }
     LaunchedEffect(state.scrollToTop, hasFocus, state.cw.isEmpty(), state.apps.isEmpty(), state.cwAvailable) {
         if (hasFocus && placedFor == state.scrollToTop) return@LaunchedEffect
@@ -74,7 +75,9 @@ fun HomeScreen(vm: HomeViewModel, onOpenSetup: () -> Unit) {
         val target = if (state.cw.isNotEmpty() || !state.cwAvailable) firstCw else firstApp
         repeat(10) {
             withFrameNanos { }
-            if (runCatching { target.requestFocus() }.isSuccess) {
+            runCatching { target.requestFocus() }
+            // Seen in the rows themselves: a request for a card that isn't laid out yet can fail silently.
+            if (rowsFocused) {
                 placedFor = state.scrollToTop
                 return@LaunchedEffect
             }
@@ -89,7 +92,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSetup: () -> Unit) {
     Box(Modifier.fillMaxSize().onFocusChanged { hasFocus = it.hasFocus }) {
         TopShelf(hero, heroBanner, vm::trailersOf)
         TopBar(profiles, { showProfiles = true }, onOpenSetup, Modifier.align(Alignment.TopEnd))
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 40.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 40.dp).onFocusChanged { rowsFocused = it.hasFocus }) {
             HeroText(hero, state)
             Gap(28)
             when {

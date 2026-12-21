@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.util.Log
 import com.nuvio.tv.core.auth.AuthManager
 import com.nuvio.tv.core.profile.ProfileManager
+import com.nuvio.tv.core.sync.ProfileSyncService
 import com.nuvio.tv.core.sync.androidtv.AndroidTvChannelSyncService
 import com.nuvio.tv.data.local.CustomAvatarDataStore
 import com.nuvio.tv.data.local.ProfileDataStore
@@ -45,6 +46,7 @@ class LauncherProvider : ContentProvider() {
         fun avatars(): AvatarRepository
         fun customAvatars(): CustomAvatarDataStore
         fun channelSync(): AndroidTvChannelSyncService
+        fun profileSync(): ProfileSyncService
     }
 
     private val deps: Deps by lazy {
@@ -97,7 +99,7 @@ class LauncherProvider : ContentProvider() {
 
     private suspend fun switchTo(id: Int?): String {
         val store = deps.profileDataStore()
-        val pins = deps.lockStates().pinStates.first()
+        val pins = freshPins()
         val decision = LauncherAccess.decideSwitch(
             requested = id,
             active = store.activeProfileId.first(),
@@ -106,7 +108,7 @@ class LauncherProvider : ContentProvider() {
             auth = settledAuth(pins),
         )
         if (id == null || decision != LauncherAccess.SwitchDecision.SWITCH) return decision.result
-        if (!PlayerActivities.closeAll(CLOSE_TIMEOUT_MS)) {
+        if (!PlayerActivities.closeAll(requireNotNull(context), CLOSE_TIMEOUT_MS)) {
             Log.w(TAG, "The player's screen did not close; not switching")
             return FAILED
         }
@@ -115,6 +117,15 @@ class LauncherProvider : ContentProvider() {
         withTimeoutOrNull(SETTLE_TIMEOUT_MS) { deps.profileManager().activeProfileId.first { it == id } } ?: return FAILED
         withTimeoutOrNull(PUBLISH_TIMEOUT_MS) { deps.channelSync().reconcileFromCache() }
         return decision.result
+    }
+
+    /** Asks the account first, since a PIN may have been set on another device; what this TV last knew when offline. */
+    private suspend fun freshPins(): Map<Int, Boolean>? {
+        val stored = deps.lockStates().pinStates.first()
+        if (settledAuth(null) !is AuthState.FullAccount) return stored
+        val fresh = withTimeoutOrNull(SETTLE_TIMEOUT_MS) { deps.profileSync().pullProfileLockStates().getOrNull() } ?: return stored
+        deps.lockStates().replaceAll(fresh)
+        return fresh
     }
 
     /** The sign-in state is only needed when the PIN states are unknown; right after a start it takes a moment. */

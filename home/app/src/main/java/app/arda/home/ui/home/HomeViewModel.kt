@@ -92,6 +92,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun switchProfile(profile: Profile) {
         if (profile.active || switching?.isActive == true) return
+        profilesLoading?.cancel() // it would bring back the old active profile
         switching = viewModelScope.launch {
             when (profilesRepo.switchTo(profile)) {
                 SwitchResult.OK -> {
@@ -121,6 +122,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Opens a Continue Watching item where it left off, falling back to just its app. */
     fun open(item: CwItem) {
+        if (switching?.isActive == true) return // still the old profile's title
         val ctx = getApplication<Application>()
         val opened = item.intentUri?.let { uri ->
             runCatching {

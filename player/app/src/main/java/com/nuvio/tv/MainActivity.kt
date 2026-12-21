@@ -133,6 +133,7 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -380,24 +381,34 @@ open class MainActivity : ComponentActivity() {
                 }
             }
 
-            val activeProfileHasPin = remember(activeProfileId, profilePinStates) {
-                profilePinStates[activeProfileId] == true
-            }
-
             var profileSwitchedManually by remember { mutableStateOf(false) }
             // Whether the active profile needs its PIN, straight from storage: activeProfileId above is 1 until
             // storage has been read. Null while that isn't known yet.
             val activeProfileLocked by androidx.compose.runtime.produceState<Boolean?>(null, authState) {
-                if (authState is AuthState.Loading) kotlinx.coroutines.delay(3_000)
                 kotlinx.coroutines.flow.combine(
                     profileDataStore.activeProfileId,
                     profileLockStateDataStore.pinStates
-                ) { id, pins -> LauncherAccess.isLocked(id, pins, authState) }.collect { value = it }
+                ) { id, pins -> id to pins }.collectLatest { (id, pins) ->
+                    // Only unknown PIN states depend on being signed in, which takes a moment to be known.
+                    if (pins == null && authState is AuthState.Loading) kotlinx.coroutines.delay(3_000)
+                    value = LauncherAccess.isLocked(id, pins, authState)
+                }
             }
+            val activeProfileHasPin = remember(activeProfileId, profilePinStates) {
+                profilePinStates[activeProfileId] == true
+            }.let { fromServer ->
+                // Also from storage: the server's answer comes late, or never when offline, and until then a profile
+                // with a PIN used to open without it.
+                fromServer || activeProfileLocked == true
+            }
+
             val launcherChoseProfile = useActiveProfileRequested.value && !showProfilesRequested.value &&
                 !profileSwitchedManually
             LaunchedEffect(showProfilesRequested.value) {
                 if (!showProfilesRequested.value) return@LaunchedEffect
+                // Continue Watching and the app's icon open different activities: none of the old profile's may be
+                // left under this one.
+                PlayerActivities.closeOthers(this@MainActivity)
                 startupSession++
                 splashTriggered = false
                 profileSwitchedManually = true
@@ -409,9 +420,8 @@ open class MainActivity : ComponentActivity() {
                 showProfilesRequested.value = false
             }
             val shouldAutoSelectProfile = !showProfilesRequested.value &&
-                ((rememberLastProfileEnabled && hasEverSelectedProfile) ||
-                    (launcherChoseProfile && activeProfileLocked == false)) &&
-                !activeProfileHasPin &&
+                ((rememberLastProfileEnabled && hasEverSelectedProfile) || launcherChoseProfile) &&
+                activeProfileLocked == false && !activeProfileHasPin &&
                 !hasSelectedProfileThisSession && !profileSwitchedManually
             if (shouldAutoSelectProfile && !splashTriggered) {
                 splashTriggered = true
@@ -719,10 +729,11 @@ open class MainActivity : ComponentActivity() {
                     } else {
 
                     val shouldShowProfileSelection =
-                        !hasSelectedProfileThisSession && (profiles.size > 1 || activeProfileHasPin)
+                        !hasSelectedProfileThisSession &&
+                            (profiles.size > 1 || activeProfileHasPin || profileSwitchedManually)
 
-                    if (shouldShowProfileSelection && launcherChoseProfile && activeProfileLocked == null) {
-                        // A moment, until it is known that the active profile needs no PIN.
+                    if (!hasSelectedProfileThisSession && activeProfileLocked == null) {
+                        // A moment, until it is known whether the active profile needs its PIN.
                         startupDestination = StartupDestination.Loading
                     } else if (shouldShowProfileSelection) {
                         startupDestination = if (splashTriggered) StartupDestination.Loading else StartupDestination.ProfileSelection

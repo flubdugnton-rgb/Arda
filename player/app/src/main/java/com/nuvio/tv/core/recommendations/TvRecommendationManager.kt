@@ -3,6 +3,7 @@ package com.nuvio.tv.core.recommendations
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
+import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.domain.model.WatchProgress
 import com.nuvio.tv.ui.screens.home.ContinueWatchingItem
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -20,7 +21,8 @@ import kotlin.math.abs
 @Singleton
 class TvRecommendationManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val programBuilder: ProgramBuilder
+    private val programBuilder: ProgramBuilder,
+    private val profileManager: ProfileManager
 ) {
 
     private val mutex = Mutex()
@@ -116,9 +118,11 @@ class TvRecommendationManager @Inject constructor(
         }
     }
 
-    suspend fun updateSingleWatchNextProgram(progress: WatchProgress) {
+    /** [profileId] is whose progress it is. A player closed by a profile switch saves late: that must not show up. */
+    suspend fun updateSingleWatchNextProgram(progress: WatchProgress, profileId: Int) {
         if (!isTvDevice()) return
         mutex.withLock {
+            if (profileManager.activeProfileId.value != profileId) return
             withContext(Dispatchers.IO) {
                 try {
                     val id = programBuilder.watchNextId(progress)

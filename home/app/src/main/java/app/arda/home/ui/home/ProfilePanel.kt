@@ -12,13 +12,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -43,16 +47,19 @@ fun ProfilePanel(profiles: List<Profile>, onPick: (Profile) -> Unit, onManage: (
     val startAt = profiles.indexOfFirst { it.active }.coerceAtLeast(0)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         ArdaScreen {
+            var focused by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 repeat(10) {
                     withFrameNanos { }
-                    if (runCatching { start.requestFocus() }.isSuccess) return@LaunchedEffect
+                    runCatching { start.requestFocus() }
+                    if (focused) return@LaunchedEffect
                 }
             }
             Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.TopEnd) {
                 Column(
                     Modifier
                         .width(620.dp)
+                        .onFocusChanged { focused = it.hasFocus }
                         .clip(ArdaShapes.Dock)
                         .background(ArdaColors.Panel)
                         .verticalScroll(rememberScrollState())

@@ -776,7 +776,7 @@ internal fun PlayerRuntimeController.saveWatchProgressInternal(position: Long, d
                 profileId = profileId,
                 syncRemote = syncRemote
             )
-            runCatching { tvRecommendationManager.updateSingleWatchNextProgram(normalizedProgress) }
+            runCatching { tvRecommendationManager.updateSingleWatchNextProgram(normalizedProgress, profileId) }
         }
     }
 }
