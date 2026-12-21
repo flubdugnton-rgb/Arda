@@ -26,6 +26,8 @@ jobs:
       - id: f
         uses: dorny/paths-filter@v3
         with:
+          # Same branch: compare with the commit before this push (default would be main).
+          base: ${{ github.ref }}
           filters: |
             home: [home/**, scripts/**, .github/workflows/**]
             player: [player/**, scripts/**, .github/workflows/**]

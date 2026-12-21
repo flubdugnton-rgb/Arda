@@ -64,7 +64,7 @@ class SetupActivity : ComponentActivity() {
 
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (grantResults.none { it == PackageManager.PERMISSION_GRANTED }) {
             denials++
