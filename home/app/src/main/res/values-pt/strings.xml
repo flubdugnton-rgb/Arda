@@ -1,3 +1,15 @@
 <resources>
-    <string name="placeholder_hint">Versão de teste. Aperte Home duas vezes para ver os apps recentes, ou abra as Configurações para voltar à tela inicial da TV.</string>
+    <string name="continue_watching">Continuar Assistindo</string>
+    <string name="cw_setup_title">Ativar Continuar Assistindo</string>
+    <string name="cw_setup_body">Permita que o Arda veja o que você está assistindo no Arda Player e em outros apps.</string>
+    <string name="settings">Configurações</string>
+    <string name="setup_cw">Acesso ao Continuar Assistindo</string>
+    <string name="setup_cw_adb">Esta TV não deixa apps pedirem isso. De um computador, rode: adb shell pm grant app.arda.home com.android.providers.tv.permission.READ_EPG_DATA</string>
+    <string name="setup_home_button">Botão Home abre o Arda</string>
+    <string name="setup_default_home">Tela inicial padrão</string>
+    <string name="on">Ativado</string>
+    <string name="off">Desativado</string>
+    <string name="helper_not_installed">Instalar</string>
+    <string name="helper_update">Atualizar</string>
+    <string name="helper_turn_on">Ativar na Acessibilidade</string>
 </resources>

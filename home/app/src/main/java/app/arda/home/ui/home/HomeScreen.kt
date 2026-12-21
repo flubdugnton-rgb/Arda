@@ -1,0 +1,114 @@
+package app.arda.home.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Text
+import app.arda.home.R
+import app.arda.home.ui.components.FocusCard
+import app.arda.home.ui.components.GlassSurface
+import app.arda.home.ui.theme.ArdaColors
+import app.arda.home.ui.theme.ArdaShapes
+import app.arda.home.ui.theme.ArdaType
+import app.arda.home.ui.theme.FocusKind
+import coil3.compose.AsyncImage
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
+
+@Composable
+fun HomeScreen(vm: HomeViewModel, onOpenSetup: () -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val hero = heroFor(state)
+    val firstCw = remember { FocusRequester() }
+    val firstApp = remember { FocusRequester() }
+    val density = LocalDensity.current
+    val tilePx = with(density) { 200.dp.roundToPx() to 120.dp.roundToPx() }
+    val heroPx = with(density) { 640.dp.roundToPx() to 360.dp.roundToPx() }
+    val bannerCache = remember { HashMap<String, ImageBitmap?>() }
+    val banner: (String) -> ImageBitmap? = { pkg ->
+        bannerCache.getOrPut(pkg) {
+            vm.apps.banner(pkg)?.toImageBitmap(tilePx.first, tilePx.second, fill = vm.apps.hasBanner(pkg))
+        }
+    }
+    val heroBanner: (String) -> ImageBitmap? = { pkg -> vm.apps.banner(pkg)?.toImageBitmap(heroPx.first, heroPx.second) }
+
+    // Home pressed (or first load): back to the top row.
+    LaunchedEffect(state.scrollToTop, state.cw.isEmpty(), state.apps.isEmpty(), state.cwAvailable) {
+        runCatching { if (state.cw.isNotEmpty() || !state.cwAvailable) firstCw.requestFocus() else firstApp.requestFocus() }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        TopShelf(hero, heroBanner)
+        TopBar(onOpenSetup, Modifier.align(Alignment.TopEnd))
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 40.dp)) {
+            HeroText(hero, state)
+            Gap(28)
+            when {
+                state.cw.isNotEmpty() -> CwRow(state.cw, firstCw, { vm.onEvent(HomeEvent.Focused(Focus.Cw(it))) }, vm::open)
+                !state.cwAvailable -> CwSetupCard(firstCw, {}, onOpenSetup)
+            }
+            Gap(36)
+            AppsDock(state.apps, banner, firstApp, { vm.onEvent(HomeEvent.Focused(Focus.App(it))) }) { vm.apps.launch(it.pkg) }
+        }
+    }
+}
+
+/** The title's official logo (else its name in Inter Bold), with the episode line and progress under it. */
+@Composable
+private fun HeroText(hero: Hero, state: HomeState) {
+    val item = (state.focused as? Focus.Cw)?.let { state.cw.getOrNull(it.index) }
+    Column(Modifier.padding(start = 80.dp).widthIn(max = 720.dp)) {
+        if (hero.logo != null) {
+            AsyncImage(hero.logo, hero.title, Modifier.widthIn(max = 640.dp).heightIn(max = 200.dp), contentScale = ContentScale.Fit,
+                alignment = Alignment.BottomStart)
+        } else if (hero.title.isNotEmpty()) {
+            Text(hero.title, style = ArdaType.HeroTitle, color = ArdaColors.Primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        item?.subtitle?.let { Gap(10); Text(it, style = ArdaType.HeroMeta, color = ArdaColors.Secondary) }
+    }
+}
+
+@Composable
+private fun TopBar(onOpenSetup: () -> Unit, modifier: Modifier = Modifier) {
+    val time by produceState(now()) { while (true) { value = now(); delay(15_000) } }
+    Row(modifier.padding(top = 36.dp, end = 56.dp), horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(time, style = ArdaType.Clock, color = ArdaColors.Primary)
+        val label = stringResource(R.string.settings)
+        FocusCard(kind = FocusKind.TILE, onClick = onOpenSetup, modifier = Modifier.size(56.dp).semantics { contentDescription = label }) { focused ->
+            GlassSurface(Modifier.fillMaxSize(), ArdaShapes.Pill) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("⚙", style = ArdaType.RowTitle, color = if (focused) ArdaColors.Primary else ArdaColors.Secondary)
+                }
+            }
+        }
+    }
+}
+
+private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
+private fun now(): String = LocalTime.now().format(CLOCK)

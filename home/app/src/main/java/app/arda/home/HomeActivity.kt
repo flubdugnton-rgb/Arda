@@ -1,41 +1,55 @@
 package app.arda.home
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Text
+import androidx.activity.viewModels
+import app.arda.home.setup.SetupActivity
+import app.arda.home.ui.home.HomeEvent
+import app.arda.home.ui.home.HomeScreen
+import app.arda.home.ui.home.HomeViewModel
 
-/** Phase 1 placeholder: proves Arda can be chosen as the TV's home screen. The tvOS UI arrives in phase 2. */
+/** Arda's home screen. Home while it is already in front scrolls back to the top. */
 class HomeActivity : ComponentActivity() {
+    private val vm: HomeViewModel by viewModels()
+
+    private val packagesChanged = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) = vm.refresh()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        color = Color.White,
-                        fontSize = 64.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    // Phase 1 has no app list yet: tell testers how to get out.
-                    Text(text = stringResource(R.string.placeholder_hint), color = Color(0xFF8E8E93), fontSize = 20.sp)
-                }
-            }
+            HomeScreen(vm, onOpenSetup = { startActivity(Intent(this, SetupActivity::class.java)) })
         }
+        registerReceiver(packagesChanged, IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        })
     }
 
-    /** Home pressed while Arda is already in front: nothing to do yet (phase 2 scrolls back to the top). */
+    override fun onResume() {
+        super.onResume()
+        vm.refresh()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) vm.onEvent(HomeEvent.HomePressed)
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(packagesChanged) }
+        super.onDestroy()
+    }
+
+    /** Back on the home screen has nowhere to go. */
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() = Unit
 }

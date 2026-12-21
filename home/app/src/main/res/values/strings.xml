@@ -1,4 +1,16 @@
 <resources>
     <string name="app_name" translatable="false">Arda</string>
-    <string name="placeholder_hint">Test version. Press Home twice for recent apps, or open Settings to switch back to the TV\'s home screen.</string>
+    <string name="continue_watching">Continue Watching</string>
+    <string name="cw_setup_title">Turn on Continue Watching</string>
+    <string name="cw_setup_body">Let Arda read what you\'re watching in Arda Player and other apps.</string>
+    <string name="settings">Settings</string>
+    <string name="setup_cw">Continue Watching access</string>
+    <string name="setup_cw_adb">This TV doesn\'t let apps ask for it. From a computer, run: adb shell pm grant app.arda.home com.android.providers.tv.permission.READ_EPG_DATA</string>
+    <string name="setup_home_button">Home button opens Arda</string>
+    <string name="setup_default_home">Default home screen</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="helper_not_installed">Install</string>
+    <string name="helper_update">Update</string>
+    <string name="helper_turn_on">Turn on in Accessibility</string>
 </resources>
