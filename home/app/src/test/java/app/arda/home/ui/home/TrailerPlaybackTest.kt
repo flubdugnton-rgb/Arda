@@ -22,8 +22,11 @@ class TrailerPlaybackTest {
 
     @Test fun endedGoesBackToThePictureWithoutPlayingTheNext() {
         val done = two.on("a", TrailerSignal.PLAYING).on("a", TrailerSignal.ENDED)
-        assertNull(done.current)
+        assertTrue(done.done)
         assertFalse(done.visible)
+        assertEquals("fades out the one that ended", "a", done.current)
+        assertEquals(done, done.on("a", TrailerSignal.PLAYING))
+        assertEquals(done, done.on("a", TrailerSignal.FAILED))
     }
 
     @Test fun ignoresAPlayerThatWasReplaced() {
