@@ -137,7 +137,8 @@ fun AppsDock(
                 ) {
                     val art by produceState<ImageBitmap?>(null, app.pkg, apps) { value = banner(app.pkg) }
                     Box(Modifier.fillMaxSize().background(Color(0xFF1C1C1E)), contentAlignment = Alignment.Center) {
-                        if (art != null) Image(art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        val bmp = art
+                        if (bmp != null) Image(bmp, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Text(app.label, style = ArdaType.Caption, color = ArdaColors.Primary, maxLines = 2,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(12.dp))
                     }
