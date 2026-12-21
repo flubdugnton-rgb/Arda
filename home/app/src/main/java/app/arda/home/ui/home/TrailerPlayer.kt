@@ -44,21 +44,24 @@ private const val START_TIMEOUT_MS = 15_000L
 fun HeroTrailer(title: TitleRef?, find: suspend (TitleRef) -> List<String>, modifier: Modifier = Modifier) {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (title == null || !lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return
-    key(title) {
-        var playback by remember { mutableStateOf(TrailerPlayback()) }
-        LaunchedEffect(Unit) {
-            delay(DWELL_MS)
-            playback = TrailerPlayback(find(title))
-        }
-        val id = playback.current ?: return@key
-        val alpha by animateFloatAsState(if (playback.visible) 1f else 0f, tween(ArdaMotion.HERO_CROSSFADE_MS), label = "trailer")
-        LaunchedEffect(id) {
-            delay(START_TIMEOUT_MS)
-            if (!playback.visible) playback = playback.on(id, TrailerSignal.FAILED)
-        }
-        key(id) {
-            YouTubeEmbed(id, { playback = playback.on(id, it) }, modifier.graphicsLayer { this.alpha = alpha })
-        }
+    key(title) { TitleTrailer(title, find, modifier) }
+}
+
+@Composable
+private fun TitleTrailer(title: TitleRef, find: suspend (TitleRef) -> List<String>, modifier: Modifier) {
+    var playback by remember { mutableStateOf(TrailerPlayback()) }
+    LaunchedEffect(Unit) {
+        delay(DWELL_MS)
+        playback = TrailerPlayback(find(title))
+    }
+    val alpha by animateFloatAsState(if (playback.visible) 1f else 0f, tween(ArdaMotion.HERO_CROSSFADE_MS), label = "trailer")
+    val id = playback.current ?: return
+    LaunchedEffect(id) {
+        delay(START_TIMEOUT_MS)
+        if (!playback.visible) playback = playback.on(id, TrailerSignal.FAILED)
+    }
+    key(id) {
+        YouTubeEmbed(id, { playback = playback.on(id, it) }, modifier.graphicsLayer { this.alpha = alpha })
     }
 }
 
