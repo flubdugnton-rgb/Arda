@@ -11,4 +11,6 @@ data class CwItem(
     val progress: Float?,
     val engagedAt: Long,
     val intentUri: String?,
+    /** For finding its trailer; null when the app gave no IMDb id. */
+    val titleRef: TitleRef? = null,
 )

@@ -68,7 +68,7 @@ fun HomeScreen(vm: HomeViewModel, onOpenSetup: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        TopShelf(hero, heroBanner)
+        TopShelf(hero, heroBanner, vm::trailersOf)
         TopBar(onOpenSetup, Modifier.align(Alignment.TopEnd))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 40.dp)) {
             HeroText(hero, state)

@@ -7,6 +7,7 @@
     <string name="setup_cw">Continue Watching access</string>
     <string name="setup_cw_adb">This TV doesn\'t let apps ask for it. From a computer, run: adb shell pm grant app.arda.home com.android.providers.tv.permission.READ_EPG_DATA ; adb shell pm grant app.arda.home android.permission.READ_TV_LISTINGS</string>
     <string name="setup_home_button">Home button opens Arda</string>
+    <string name="setup_trailers">Trailers on the home screen</string>
     <string name="setup_default_home">Default home screen</string>
     <string name="on">On</string>
     <string name="off">Off</string>

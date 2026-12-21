@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.coroutines.android)
     testImplementation(libs.junit)
+    testImplementation(libs.json) // android.jar only has stubs of org.json
 }
 
 /** Copies the release build of the Home button helper into Arda Home's assets, so Arda can install it on the TV. */

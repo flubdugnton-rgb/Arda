@@ -7,6 +7,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.arda.home.data.AppsRepository
 import app.arda.home.data.CwItem
+import app.arda.home.data.TitleRef
+import app.arda.home.data.TrailerPrefs
+import app.arda.home.data.TrailerRepository
 import app.arda.home.data.WatchNextRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -19,6 +22,8 @@ import kotlinx.coroutines.withContext
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val apps = AppsRepository(app)
+    private val trailers = TrailerRepository()
+    private val trailerPrefs = TrailerPrefs(app)
     private val watchNext = WatchNextRepository(app)
     private val _state = MutableStateFlow(HomeState.EMPTY)
     val state: StateFlow<HomeState> = _state.asStateFlow()
@@ -38,6 +43,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             onEvent(HomeEvent.Loaded(cw.getOrDefault(emptyList()), appList, cwAvailable = cw.isSuccess))
         }
     }
+
+    /** The title's trailers, or none when they are turned off in Settings. */
+    suspend fun trailersOf(title: TitleRef): List<String> = if (trailerPrefs.enabled) trailers.find(title) else emptyList()
 
     /** Opens a Continue Watching item where it left off, falling back to just its app. */
     fun open(item: CwItem) {

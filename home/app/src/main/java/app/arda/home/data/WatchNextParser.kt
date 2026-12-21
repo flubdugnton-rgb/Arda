@@ -25,6 +25,7 @@ object WatchNextParser {
             progress = progress,
             engagedAt = row["last_engagement_time_utc_millis"]?.toLongOrNull() ?: 0L,
             intentUri = row["intent_uri"].clean(),
+            titleRef = TitleRef.from(extras["contentId"], extras["videoId"], extras["contentType"]),
         )
     }
 

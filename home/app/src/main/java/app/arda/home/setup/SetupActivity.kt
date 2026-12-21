@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import app.arda.home.R
+import app.arda.home.data.TrailerPrefs
 import app.arda.home.ui.home.HomeViewModel
 import app.arda.home.ui.theme.ArdaColors
 import app.arda.home.ui.theme.ArdaShapes
@@ -47,12 +48,14 @@ import app.arda.home.ui.theme.ArdaType
 /** tvOS-style settings page: TV listings access, the Home button helper, and the default home screen. */
 class SetupActivity : ComponentActivity() {
     private lateinit var helper: HelperInstaller
+    private lateinit var trailers: TrailerPrefs
     private var refresh by mutableIntStateOf(0)
     private var denials by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         helper = HelperInstaller(this)
+        trailers = TrailerPrefs(this)
         denials = getPreferences(MODE_PRIVATE).getInt("denials", 0)
         setContent { SetupScreen() }
     }
@@ -115,6 +118,13 @@ class SetupActivity : ComponentActivity() {
                     ),
                 ) {
                     if (helper.needsInstall()) helper.install() else helper.openAccessibilitySettings()
+                }
+                SettingsRow(
+                    title = stringResource(R.string.setup_trailers),
+                    value = stringResource(if (trailers.enabled) R.string.on else R.string.off),
+                ) {
+                    trailers.enabled = !trailers.enabled
+                    refresh++
                 }
                 SettingsRow(title = stringResource(R.string.setup_default_home), value = "") {
                     val home = Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

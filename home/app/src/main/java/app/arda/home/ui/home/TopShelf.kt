@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import app.arda.home.data.TitleRef
 import app.arda.home.ui.theme.ArdaMotion
 import coil3.compose.AsyncImage
 
@@ -34,7 +35,12 @@ private sealed interface HeroArt {
 
 /** Full-bleed artwork of the focused item, slowly drifting, cross-fading as focus moves (tvOS Top Shelf). */
 @Composable
-fun TopShelf(hero: Hero, appBanner: suspend (String) -> ImageBitmap?, modifier: Modifier = Modifier) {
+fun TopShelf(
+    hero: Hero,
+    appBanner: suspend (String) -> ImageBitmap?,
+    findTrailers: suspend (TitleRef) -> List<String>,
+    modifier: Modifier = Modifier,
+) {
     val drift = rememberInfiniteTransition(label = "drift")
     val zoom by drift.animateFloat(1f, 1.06f, infiniteRepeatable(tween(30_000, easing = LinearEasing), RepeatMode.Reverse), label = "zoom")
     val art: HeroArt = when {
@@ -57,6 +63,7 @@ fun TopShelf(hero: Hero, appBanner: suspend (String) -> ImageBitmap?, modifier: 
                 is HeroArt.Picture -> AsyncImage(model = slot.url, contentDescription = null, modifier = layer, contentScale = ContentScale.Crop)
             }
         }
+        HeroTrailer(hero.trailer, findTrailers, Modifier.fillMaxSize())
         // Readability: darken the left and the bottom, where the logo, the rows and the dock sit.
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.7f), 0.55f to Color.Transparent)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.9f))))
