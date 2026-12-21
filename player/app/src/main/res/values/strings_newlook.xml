@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings -->
+    <string name="beta_settings_group_new_look">New look</string>
+    <string name="beta_poster_delay_title">Poster expand delay</string>
+    <string name="beta_poster_delay_subtitle">How long a focused poster waits before opening out. Off keeps posters closed and stops trailers on Home.</string>
+    <string name="beta_poster_delay_off">Off</string>
+    <string name="beta_poster_delay_instant">Instant</string>
+    <string name="beta_poster_delay_value">%.2g s</string>
+    <string name="beta_hide_menu_title">Hide menu until selected</string>
+    <string name="beta_hide_menu_subtitle">Side bar stays hidden until selected.</string>
+    <string name="beta_menu_on_top_title">Menu on top</string>
+    <string name="beta_menu_on_top_subtitle">A tab bar instead of the side bar.</string>
+    <string name="beta_notification_style_title">Notification style</string>
+    <string name="beta_notification_style_island">Island from the top</string>
+    <string name="beta_notification_style_profile">Out of the profile picture</string>
+    <string name="beta_notification_style_off">Off</string>
+    <string name="beta_notification_test">Show a sample notification</string>
+    <string name="beta_settings_group_highlighted">Default highlights</string>
+    <string name="beta_viewed_unit_title">Threshold for viewed</string>
+    <string name="beta_viewed_unit_subtitle">When a title counts as watched.</string>
+    <string name="beta_viewed_unit_minutes">Minutes</string>
+    <string name="beta_viewed_unit_percent">Percent</string>
+    <string name="beta_viewed_amount_title">Viewed after</string>
+    <string name="beta_viewed_amount_minutes">%d min</string>
+    <string name="beta_viewed_amount_percent">%d%%</string>
+
+    <string name="catalog_order_highlight">Highlight</string>
+    <string name="catalog_order_highlighted">Highlighted</string>
+    <string name="catalog_order_grand">Grand</string>
+    <string name="catalog_order_grand_on">Grand row</string>
+    <string name="catalog_order_built_in">Nuvio · built-in row</string>
+    <string name="catalog_order_built_in_subtitle">Nuvio\'s own rows are listed with your catalogs, and with custom enrichment on, so are the highlight spots.</string>
+
+    <!-- Built-in highlighted rows -->
+    <string name="home_row_trending_week">Trending This Week</string>
+    <string name="home_row_because_you_watched">Because You Watched - %s</string>
+    <string name="home_row_because_you_watched_setting">Because You Watched</string>
+    <string name="home_row_for_you">For You</string>
+    <string name="home_row_top_movies_today">Top 20 Movies Today</string>
+    <string name="home_row_top_shows_today">Top 20 Shows Today</string>
+
+    <!-- Home -->
+    <string name="home_watch_now">Watch Now</string>
+    <string name="home_more_info">More Info</string>
+    <string name="beta_trailer_sound_title">Trailer sound</string>
+    <string name="beta_trailer_sound_subtitle">Trailers play sound.</string>
+    <string name="beta_trailer_surface_title">Trailers on a video layer</string>
+    <string name="beta_trailer_surface_subtitle">Smoother. Experimental.</string>
+    <string name="home_animated_chip">Animated</string>
+    <string name="home_type_show">Show</string>
+    <string name="home_type_movie">Movie</string>
+    <string name="home_collection">Collection</string>
+    <plurals name="home_collection_titles">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
+    <string name="home_tag_award_winner">Award Winner</string>
+    <string name="home_tag_airing_now">Airing Now</string>
+    <string name="home_tag_new_episodes">New Episodes Airing</string>
+    <string name="home_tag_new_release">New Release</string>
+    <string name="home_tag_coming_soon">Season %d Coming Soon</string>
+    <string name="home_tag_top_10">Top 10 Today</string>
+    <string name="home_tag_trending">Trending Now</string>
+    <string name="home_tag_popular">Popular</string>
+    <string name="home_tag_highly_rated">Highly Rated</string>
+
+    <!-- Notifications -->
+    <string name="notif_new_episode_title">New episode today</string>
+    <string name="notif_new_episode_text">%1$s · %2$s airs today</string>
+    <plurals name="notif_new_episode_more">
+        <item quantity="one">%1$s · %2$s and %3$d more air today</item>
+        <item quantity="other">%1$s · %2$s and %3$d more air today</item>
+    </plurals>
+    <string name="notif_reminder_title">Now available</string>
+    <string name="notif_reminder_text">%1$s · %2$s is out. You asked to be reminded.</string>
+    <string name="notif_update_title">Update available</string>
+    <string name="notif_update_text">A new version of Nuvio is ready to install</string>
+    <string name="notif_quality_up">Upgrading to %1$s</string>
+    <string name="notif_quality_down">Downgrading to %1$s</string>
+    <string name="notif_source_failed_title">Source failed to play</string>
+    <string name="notif_source_failed_back">Back to what you were watching</string>
+    <string name="notif_source_failed_quality">No working %1$s source</string>
+    <string name="notif_source_failed_audio">No working source with %1$s audio</string>
+    <string name="notif_sample_title">Notifications look like this</string>
+    <string name="notif_sample_text">New episodes, reminders and updates show here</string>
+
+    <!-- Player -->
+    <string name="player_btn_audio_quality">Audio &amp; Quality</string>
+    <string name="player_btn_play">Play</string>
+    <string name="player_btn_pause">Pause</string>
+    <string name="player_btn_next_episode">Next episode</string>
+    <string name="player_btn_subtitles">Subtitles</string>
+    <string name="player_btn_episodes">Episodes</string>
+    <string name="player_btn_more">More</string>
+    <string name="player_btn_less">Less</string>
+    <string name="player_btn_sources">Sources</string>
+    <string name="player_btn_switch_player">Switch player</string>
+    <string name="player_btn_speed">Speed</string>
+    <string name="player_btn_aspect">Aspect ratio</string>
+    <string name="player_btn_external">External player</string>
+    <string name="player_btn_stream_info">Stream info</string>
+    <string name="player_btn_report">Report issue</string>
+    <string name="player_section_audio">Audio</string>
+    <string name="player_audio_settings">Audio settings</string>
+    <string name="audio_mix_persist_label">Keep between sessions</string>
+    <string name="player_subtitle_style">Subtitle style</string>
+    <string name="player_subtitles_available">%1$s · %2$d available</string>
+    <string name="player_section_quality">Quality</string>
+    <!-- Smart Highlights -->
+    <string name="smart_highlight_dialog_subtitle">In “%1$s”</string>
+    <string name="smart_highlight_not_this_title">Doesn\'t fit this highlight</string>
+    <string name="smart_highlight_snooze">Hide “%1$s” for 30 days</string>
+    <string name="smart_highlight_block_name">Never show the name “%1$s”</string>
+    <string name="smart_highlight_block">Never show this highlight</string>
+    <string name="smart_highlight_more_options">More options</string>
+    <string name="settings_group_highlights">Highlights</string>
+    <string name="beta_enrichment_title">Enrichment</string>
+    <string name="custom_enrichment_title">Custom enrichment</string>
+    <string name="custom_enrichment_subtitle">Highlights only appear in spots you place in Reorder home catalogs.</string>
+    <string name="custom_enrichment_explainer">With this on, Reorder home catalogs lists numbered spots (Highlight #1, #2… and, at Medium and Heavy, Grand row #1, #2…) that you move like any row. Each day\'s Smart Highlights fill those spots in order, and appear nowhere else on Home. Enrichment sets how many spots there are: Low has 3 highlight spots, Medium 3 highlight and 2 grand, Heavy 6 highlight and 3 grand.</string>
+    <string name="enrichment_exclusions_title">Exclusions</string>
+    <string name="enrichment_exclusions_explainer">Selected kinds of title are kept out of the Smart Highlights. Types: movies, series, anime (animation from Japan, or tagged anime) and K-dramas (Korean series). Genres are matched on each title\'s genres, so a title in any selected genre is left out. Rows left with too few titles are replaced by the next theme.</string>
+    <string name="enrichment_exclusion_movie">Movies</string>
+    <string name="enrichment_exclusion_series">Series</string>
+    <string name="enrichment_exclusion_anime">Anime</string>
+    <string name="enrichment_exclusion_kdrama">K-drama</string>
+    <string name="enrichment_slot_highlight">Highlight #%1$d</string>
+    <string name="enrichment_slot_grand">Grand row #%1$d</string>
+    <string name="enrichment_slot_subtitle">Custom enrichment spot: one of today\'s highlights shows here.</string>
+    <string name="beta_enrichment_subtitle">Spread of generated highlights on Home.</string>
+    <string name="beta_enrichment_off">Off</string>
+    <string name="beta_enrichment_low">Low</string>
+    <string name="beta_enrichment_medium">Medium</string>
+    <string name="beta_enrichment_heavy">Heavy</string>
+    <string name="beta_smart_highlight_ai_names_title">AI-named highlights</string>
+    <string name="beta_smart_highlight_ai_names_subtitle">Gemini names your highlights. Checks for bad language.</string>
+    <string name="beta_smart_highlight_trakt_title">Trakt lists and trends</string>
+    <string name="beta_smart_highlight_mdblist_title">MDBList lists</string>
+    <string name="beta_smart_highlight_mdblist_subtitle">When MDBList is connected, one of your lists leads each day and MDBList\'s top lists join your highlights.</string>
+    <string name="beta_smart_highlight_trakt_subtitle">Popular Trakt lists join your highlights under their own names, and what\'s trending this week leads as a big row.</string>
+    <string name="beta_smart_highlights_reset_title">Bring back blocked highlights</string>
+    <string name="beta_smart_highlights_reset_subtitle">%1$d hidden.</string>
+    <string name="beta_smart_highlights_reset_none">Nothing hidden.</string>
+    <string name="layout_highlight_size">Highlight size</string>
+    <string name="layout_highlight_size_dynamic">Dynamic</string>
+    <string name="layout_highlight_size_custom">Custom</string>
+    <string name="layout_highlight_card_size">Highlight card size</string>
+    <string name="layout_highlight_card_size_sub">Highlighted rows\' cards, sized on their own instead of following the poster width.</string>
+    <string name="layout_highlight_card_size_value">%1$d%%</string>
+    <!-- Smart Highlight theme names (core/home/smart/SmartHighlightCatalog.kt), by theme id -->
+    <string name="smart_theme_butler_did_it">The Butler Did It</string>
+    <string name="smart_theme_tear_jerker">Tear Jerker</string>
+    <string name="smart_theme_grab_the_tissues">Grab the Tissues</string>
+    <string name="smart_theme_back_to_back_action">Back-to-Back Action</string>
+    <string name="smart_theme_short_watches">Short Watches</string>
+    <string name="smart_theme_back_in_blood">Back in Blood: Revenge</string>
+    <string name="smart_theme_zero_to_hero">Zero to Hero</string>
+    <string name="smart_theme_hero_to_zero">Hero to Zero</string>
+    <string name="smart_theme_enemies_to_lovers">Enemies to Lovers</string>
+    <string name="smart_theme_love_triangle">Love Triangle</string>
+    <string name="smart_theme_heist_night">Heist Night</string>
+    <string name="smart_theme_didnt_see_that_coming">Didn\'t See That Coming</string>
+    <string name="smart_theme_feel_good">Feel-Good Picks</string>
+    <string name="smart_theme_mind_benders">Mind Benders</string>
+    <string name="smart_theme_time_loop">Stuck in a Time Loop</string>
+    <string name="smart_theme_edge_of_your_seat">Edge of Your Seat</string>
+    <string name="smart_theme_laugh_out_loud">Laugh Out Loud</string>
+    <string name="smart_theme_true_story">Based on a True Story</string>
+    <string name="smart_theme_coming_of_age">Coming of Age</string>
+    <string name="smart_theme_survival_mode">Survival Mode</string>
+    <string name="smart_theme_lost_in_space">Lost in Space</string>
+    <string name="smart_theme_road_trip">Road Trip</string>
+    <string name="smart_theme_bump_in_the_night">Things That Go Bump in the Night</string>
+    <string name="smart_theme_grown_up_animation">Animation for Grown-Ups</string>
+    <string name="smart_theme_binge_weekend">Binge It This Weekend</string>
+    <string name="smart_theme_timeless_classics">Timeless Classics</string>
+    <string name="smart_theme_hidden_gems">Hidden Gems</string>
+    <string name="smart_theme_order_in_the_court">Order in the Court</string>
+    <string name="smart_theme_spy_games">Spy Games</string>
+    <string name="smart_theme_found_family">Found Family</string>
+    <!-- A runtime, short: 1h 52m -->
+    <string name="runtime_hours_minutes">%1$dh %2$dm</string>
+    <string name="runtime_hours">%1$dh</string>
+    <string name="runtime_minutes_short">%1$dm</string>
+    <!-- A runtime in minutes: 95 min -->
+    <string name="runtime_minutes">%1$d min</string>
+</resources>
