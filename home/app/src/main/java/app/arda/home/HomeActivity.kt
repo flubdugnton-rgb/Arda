@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import app.arda.home.setup.SetupActivity
+import app.arda.home.ui.home.BannerCache
 import app.arda.home.ui.home.HomeEvent
 import app.arda.home.ui.home.HomeScreen
 import app.arda.home.ui.home.HomeViewModel
@@ -18,7 +19,10 @@ class HomeActivity : ComponentActivity() {
     private val vm: HomeViewModel by viewModels()
 
     private val packagesChanged = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) = vm.refresh()
+        override fun onReceive(c: Context, i: Intent) {
+            BannerCache.clear() // an updated app may have a new banner
+            vm.refresh()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

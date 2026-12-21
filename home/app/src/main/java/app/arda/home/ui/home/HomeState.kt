@@ -33,7 +33,7 @@ data class Hero(val image: String?, val logo: String?, val title: String, val ap
 
 fun reduce(state: HomeState, event: HomeEvent): HomeState = when (event) {
     is HomeEvent.Loaded -> state.copy(cw = event.cw, apps = event.apps, cwAvailable = event.cwAvailable)
-        .let { it.copy(focused = clamp(it, it.focused)) }
+        .let { it.copy(focused = clamp(it, follow(state, event, state.focused))) }
     is HomeEvent.Focused -> state.copy(focused = clamp(state, event.focus))
     HomeEvent.HomePressed -> state.copy(focused = clamp(state, Focus.Cw(0)), scrollToTop = state.scrollToTop + 1)
 }
@@ -42,6 +42,14 @@ fun heroFor(state: HomeState): Hero = when (val f = state.focused) {
     is Focus.Cw -> state.cw.getOrNull(f.index)?.let { Hero(it.backdrop ?: it.poster, it.logo, it.title, null) }
     is Focus.App -> state.apps.getOrNull(f.index)?.let { Hero(null, null, it.label, it.pkg) }
 } ?: Hero(null, null, "", null)
+
+/** The focused card keeps focus when the list reloads in a new order: find the same item at its new place. */
+private fun follow(old: HomeState, new: HomeEvent.Loaded, focus: Focus): Focus = when (focus) {
+    is Focus.Cw -> old.cw.getOrNull(focus.index)?.let { f -> new.cw.indexOfFirst { it.pkg == f.pkg && it.title == f.title } }
+        ?.takeIf { it >= 0 }?.let { Focus.Cw(it) } ?: focus
+    is Focus.App -> old.apps.getOrNull(focus.index)?.let { f -> new.apps.indexOfFirst { it.pkg == f.pkg } }
+        ?.takeIf { it >= 0 }?.let { Focus.App(it) } ?: focus
+}
 
 /** Keeps focus on something that exists: the same row if it still has items, else the other row. */
 private fun clamp(state: HomeState, focus: Focus): Focus = when {

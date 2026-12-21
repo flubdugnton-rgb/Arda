@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -49,17 +51,20 @@ fun HomeScreen(vm: HomeViewModel, onOpenSetup: () -> Unit) {
     val density = LocalDensity.current
     val tilePx = with(density) { 200.dp.roundToPx() to 120.dp.roundToPx() }
     val heroPx = with(density) { 640.dp.roundToPx() to 360.dp.roundToPx() }
-    val bannerCache = remember { HashMap<String, ImageBitmap?>() }
-    val banner: (String) -> ImageBitmap? = { pkg ->
-        bannerCache.getOrPut(pkg) {
-            vm.apps.banner(pkg)?.toImageBitmap(tilePx.first, tilePx.second, fill = vm.apps.hasBanner(pkg))
-        }
-    }
-    val heroBanner: (String) -> ImageBitmap? = { pkg -> vm.apps.banner(pkg)?.toImageBitmap(heroPx.first, heroPx.second) }
+    val tileBanner: suspend (String) -> ImageBitmap? = { pkg -> BannerCache.get(vm.apps, pkg, tilePx.first, tilePx.second) }
+    val heroBanner: suspend (String) -> ImageBitmap? = { pkg -> BannerCache.get(vm.apps, pkg, heroPx.first, heroPx.second, fill = true) }
+    val cwList = rememberLazyListState()
+    val dockList = rememberLazyListState()
 
-    // Home pressed (or first load): back to the top row.
+    // First load and Home: scroll both rows back to their start, wait for the first card to be laid out, focus it.
     LaunchedEffect(state.scrollToTop, state.cw.isEmpty(), state.apps.isEmpty(), state.cwAvailable) {
-        runCatching { if (state.cw.isNotEmpty() || !state.cwAvailable) firstCw.requestFocus() else firstApp.requestFocus() }
+        runCatching { cwList.scrollToItem(0) }
+        runCatching { dockList.scrollToItem(0) }
+        val target = if (state.cw.isNotEmpty() || !state.cwAvailable) firstCw else firstApp
+        repeat(10) {
+            withFrameNanos { }
+            if (runCatching { target.requestFocus() }.isSuccess) return@LaunchedEffect
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -69,11 +74,11 @@ fun HomeScreen(vm: HomeViewModel, onOpenSetup: () -> Unit) {
             HeroText(hero, state)
             Gap(28)
             when {
-                state.cw.isNotEmpty() -> CwRow(state.cw, firstCw, { vm.onEvent(HomeEvent.Focused(Focus.Cw(it))) }, vm::open)
+                state.cw.isNotEmpty() -> CwRow(state.cw, cwList, firstCw, { vm.onEvent(HomeEvent.Focused(Focus.Cw(it))) }, vm::open)
                 !state.cwAvailable -> CwSetupCard(firstCw, {}, onOpenSetup)
             }
             Gap(36)
-            AppsDock(state.apps, banner, firstApp, { vm.onEvent(HomeEvent.Focused(Focus.App(it))) }) { vm.apps.launch(it.pkg) }
+            AppsDock(state.apps, dockList, tileBanner, firstApp, { vm.onEvent(HomeEvent.Focused(Focus.App(it))) }) { vm.apps.launch(it.pkg) }
         }
     }
 }

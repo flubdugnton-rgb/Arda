@@ -17,9 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -50,6 +53,7 @@ private val ROW_PADDING = PaddingValues(horizontal = 80.dp)
 @Composable
 fun CwRow(
     items: List<CwItem>,
+    listState: LazyListState,
     firstItem: FocusRequester,
     onFocus: (Int) -> Unit,
     onOpen: (CwItem) -> Unit,
@@ -58,6 +62,7 @@ fun CwRow(
         Text(stringResource(R.string.continue_watching), style = ArdaType.RowTitle, color = ArdaColors.Primary,
             modifier = Modifier.padding(start = 80.dp, bottom = 14.dp))
         LazyRow(
+            state = listState,
             contentPadding = ROW_PADDING,
             horizontalArrangement = Arrangement.spacedBy(36.dp),
             modifier = Modifier.focusRestorer(),
@@ -69,7 +74,11 @@ fun CwRow(
                     onFocus = { onFocus(i) },
                     modifier = Modifier.size(320.dp, 180.dp).let { if (i == 0) it.focusRequester(firstItem) else it },
                 ) {
-                    AsyncImage(item.poster ?: item.backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Box(Modifier.fillMaxSize().background(Color(0xFF1C1C1E)), contentAlignment = Alignment.Center) {
+                        Text(item.title, style = ArdaType.Caption, color = ArdaColors.Primary, maxLines = 2,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(16.dp))
+                        AsyncImage(item.poster ?: item.backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    }
                     item.progress?.let { ProgressBar(it, Modifier.align(Alignment.BottomCenter).padding(12.dp)) }
                 }
             }
@@ -106,13 +115,15 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier) {
 @Composable
 fun AppsDock(
     apps: List<TvApp>,
-    banner: (String) -> ImageBitmap?,
+    listState: LazyListState,
+    banner: suspend (String) -> ImageBitmap?,
     firstItem: FocusRequester,
     onFocus: (Int) -> Unit,
     onOpen: (TvApp) -> Unit,
 ) {
     GlassSurface(Modifier.fillMaxWidth().padding(horizontal = 48.dp), ArdaShapes.Dock) {
         LazyRow(
+            state = listState,
             contentPadding = PaddingValues(horizontal = 32.dp, vertical = 22.dp),
             horizontalArrangement = Arrangement.spacedBy(28.dp),
             modifier = Modifier.focusRestorer(),
@@ -124,7 +135,7 @@ fun AppsDock(
                     onFocus = { onFocus(i) },
                     modifier = Modifier.size(200.dp, 120.dp).let { if (i == 0) it.focusRequester(firstItem) else it },
                 ) {
-                    val art = banner(app.pkg)
+                    val art by produceState<ImageBitmap?>(null, app.pkg, apps) { value = banner(app.pkg) }
                     Box(Modifier.fillMaxSize().background(Color(0xFF1C1C1E)), contentAlignment = Alignment.Center) {
                         if (art != null) Image(art, app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Text(app.label, style = ArdaType.Caption, color = ArdaColors.Primary, maxLines = 2,

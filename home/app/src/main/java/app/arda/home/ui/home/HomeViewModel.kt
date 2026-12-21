@@ -9,6 +9,7 @@ import app.arda.home.data.AppsRepository
 import app.arda.home.data.CwItem
 import app.arda.home.data.WatchNextRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,12 +22,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val watchNext = WatchNextRepository(app)
     private val _state = MutableStateFlow(HomeState.EMPTY)
     val state: StateFlow<HomeState> = _state.asStateFlow()
+    private var loading: Job? = null
 
     fun onEvent(event: HomeEvent) = _state.update { reduce(it, event) }
 
     /** Reloads apps and Continue Watching (on start, on return to Home, when apps are installed or removed). */
     fun refresh() {
-        viewModelScope.launch {
+        // A newer refresh wins: onResume and app-install broadcasts can arrive together.
+        loading?.cancel()
+        loading = viewModelScope.launch {
             val ctx = getApplication<Application>()
             val allowed = READ_TV.any { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
             val cw = if (allowed) watchNext.load() else Result.failure(SecurityException("no TV listings access"))

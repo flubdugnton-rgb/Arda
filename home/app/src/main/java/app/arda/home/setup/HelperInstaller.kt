@@ -23,7 +23,12 @@ class HelperInstaller(private val context: Context) {
         return f
     }
 
-    fun bundledVersion(): Long = runCatching {
+    /** Read once: it copies the APK out of the assets. */
+    private val bundled: Long by lazy { readBundledVersion() }
+
+    fun bundledVersion(): Long = bundled
+
+    private fun readBundledVersion(): Long = runCatching {
         @Suppress("DEPRECATION")
         pm.getPackageArchiveInfo(bundledApk().path, 0)?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else it.versionCode.toLong() }
     }.getOrNull() ?: 0L
@@ -36,18 +41,25 @@ class HelperInstaller(private val context: Context) {
 
     fun needsInstall(): Boolean = HelperPolicy.shouldInstall(bundledVersion(), installedVersion())
 
-    /** Starts the install; Android asks the person to confirm (see [ResultReceiver]). */
-    fun install() {
+    /** Starts the install; Android asks the person to confirm (see [ResultReceiver]). False if it couldn't start. */
+    fun install(): Boolean = runCatching { startInstall() }.isSuccess
+
+    private fun startInstall() {
         val installer = pm.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(PACKAGE) }
         val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            context.assets.open(ASSET).use { input ->
-                session.openWrite("homebutton.apk", 0, -1).use { out -> input.copyTo(out); session.fsync(out) }
+        try {
+            installer.openSession(id).use { session ->
+                context.assets.open(ASSET).use { input ->
+                    session.openWrite("homebutton.apk", 0, -1).use { out -> input.copyTo(out); session.fsync(out) }
+                }
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                val status = PendingIntent.getBroadcast(context, id, Intent(context, ResultReceiver::class.java), flags)
+                session.commit(status.intentSender)
             }
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            val status = PendingIntent.getBroadcast(context, id, Intent(context, ResultReceiver::class.java), flags)
-            session.commit(status.intentSender)
+        } catch (t: Throwable) {
+            runCatching { installer.abandonSession(id) }
+            throw t
         }
     }
 
