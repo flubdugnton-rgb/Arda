@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name" translatable="false">Arda</string>
+    <string name="placeholder_hint">Test version. Press Home twice for recent apps, or open Settings to switch back to the TV\'s home screen.</string>
 </resources>

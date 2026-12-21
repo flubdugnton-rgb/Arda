@@ -14,8 +14,9 @@ android {
         applicationId = "app.arda.home"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI sets these from the release tag (scripts/version-from-tag.sh); local builds use the defaults.
+        versionCode = System.getenv("ARDA_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = System.getenv("ARDA_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "0.1.0"
     }
 
     signingConfigs {

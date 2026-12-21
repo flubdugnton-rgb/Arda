@@ -104,8 +104,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI sets these from the release tag (scripts/version-from-tag.sh); local builds use the defaults.
+        versionCode = System.getenv("ARDA_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = System.getenv("ARDA_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "0.1.0"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "").ifBlank { "https://api.introdb.app/" }}\"")

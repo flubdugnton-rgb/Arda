@@ -23,14 +23,20 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+      - name: Version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: scripts/version-from-tag.sh "$GITHUB_REF_NAME" >> "$GITHUB_ENV"
       - name: Signing key
         env: { ARDA_KEYSTORE_B64: "${{ secrets.ARDA_KEYSTORE_B64 }}" }
         run: |
           if [ -n "$ARDA_KEYSTORE_B64" ]; then
             echo "$ARDA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/arda.jks"
             echo "ARDA_KEYSTORE_FILE=$RUNNER_TEMP/arda.jks" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # A release signed with a throwaway debug key could never be updated in place: refuse it.
+            echo "::error::Releases need the signing key: run scripts/create-signing-key.sh once"; exit 1
           else
-            echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key"
+            echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key (test build only)"
           fi
       - name: Test and build
         working-directory: home
@@ -38,7 +44,9 @@ jobs:
           ARDA_KEYSTORE_PASSWORD: ${{ secrets.ARDA_KEYSTORE_PASSWORD }}
           ARDA_KEY_ALIAS: ${{ secrets.ARDA_KEY_ALIAS }}
           ARDA_KEY_PASSWORD: ${{ secrets.ARDA_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :homebutton:testDebugUnitTest :app:assembleRelease
+        run: |
+          bash ../scripts/test-version-from-tag.sh
+          ./gradlew --no-daemon :homebutton:testDebugUnitTest :app:assembleRelease
       - name: Verify APKs
         run: |
           scripts/verify-apk.sh home/homebutton/build/outputs/apk/release/homebutton-release.apk app.arda.homebutton "Arda Home Button"
@@ -72,18 +80,24 @@ jobs:
           AVATAR_PUBLIC_BASE_URL: ${{ secrets.AVATAR_PUBLIC_BASE_URL }}
           TRAILER_API_URL: ${{ secrets.TRAILER_API_URL }}
         run: scripts/write-player-props.sh
+      - name: Version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: scripts/version-from-tag.sh "$GITHUB_REF_NAME" >> "$GITHUB_ENV"
       - name: Signing key
         env: { ARDA_KEYSTORE_B64: "${{ secrets.ARDA_KEYSTORE_B64 }}" }
         run: |
           if [ -n "$ARDA_KEYSTORE_B64" ]; then
             echo "$ARDA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/arda.jks"
             echo "ARDA_KEYSTORE_FILE=$RUNNER_TEMP/arda.jks" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # A release signed with a throwaway debug key could never be updated in place: refuse it.
+            echo "::error::Releases need the signing key: run scripts/create-signing-key.sh once"; exit 1
           else
-            echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key"
+            echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key (test build only)"
           fi
       - name: Unit tests (updater)
         working-directory: player
-        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*'
+        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' --tests 'com.nuvio.tv.data.local.OfficialBackendTest'
       - name: Build
         working-directory: player
         env:
@@ -97,8 +111,8 @@ jobs:
           ls -la "$d"
           scripts/verify-apk.sh "$d/app-full-universal-release.apk" app.arda.player "Arda Player"
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
-          if "$AAPT2" dump xmltree --file AndroidManifest.xml "$d/app-full-universal-release.apk" | grep -E 'authorities.*"com\.nuvio\.tv'; then
-            echo "FAIL: a provider authority clashes with official Nuvio"; exit 1
+          if "$AAPT2" dump xmltree --file AndroidManifest.xml "$d/app-full-universal-release.apk" | grep -E 'authorities.*"com\.nuvio'; then
+            echo "FAIL: a provider authority clashes with Nuvio"; exit 1
           fi
       - uses: actions/upload-artifact@v4
         with:

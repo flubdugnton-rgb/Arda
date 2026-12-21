@@ -22,6 +22,22 @@ Fase 1: repositório e compilação automática. A tela inicial ainda é provis�
 2. Instale na TV (app *Downloader*, pen drive ou `adb install`).
 3. Abra o Arda e escolha-o como tela inicial.
 
+> **Fase 1 (versão de teste):** a tela do Arda ainda não tem a lista de apps. **Não ative o *Arda Home Button* na
+> Acessibilidade ainda**: com ele ligado, o botão Home sempre abre essa tela provisória. Para sair, aperte Home duas
+> vezes (apps recentes) ou desligue o serviço em Configurações → Acessibilidade.
+
+## Assinatura das versões
+
+Antes da primeira versão publicada, rode uma vez no seu computador (com `gh auth login` feito):
+
+```bash
+scripts/create-signing-key.sh
+```
+
+Ele cria a chave que assina todos os APKs, salva como segredo do GitHub e guarda um backup em `~/Arda-signing`.
+**Guarde esse backup**: sem a mesma chave, a TV não consegue atualizar o Arda sem desinstalar.
+Versões (`v*`) não são publicadas sem essa chave.
+
 ## Compilar
 
 Tudo roda no GitHub Actions (`.github/workflows/build.yml`). Chaves opcionais ficam em *Settings → Secrets*:
