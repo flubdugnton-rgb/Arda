@@ -1,0 +1,135 @@
+name: Build Arda
+
+on:
+  push:
+    branches: [main, "fase*"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  home:
+    name: Arda Home + Home Button
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Signing key
+        env: { ARDA_KEYSTORE_B64: "${{ secrets.ARDA_KEYSTORE_B64 }}" }
+        run: |
+          if [ -n "$ARDA_KEYSTORE_B64" ]; then
+            echo "$ARDA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/arda.jks"
+            echo "ARDA_KEYSTORE_FILE=$RUNNER_TEMP/arda.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key"
+          fi
+      - name: Test and build
+        working-directory: home
+        env:
+          ARDA_KEYSTORE_PASSWORD: ${{ secrets.ARDA_KEYSTORE_PASSWORD }}
+          ARDA_KEY_ALIAS: ${{ secrets.ARDA_KEY_ALIAS }}
+          ARDA_KEY_PASSWORD: ${{ secrets.ARDA_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :homebutton:testDebugUnitTest :app:assembleRelease
+      - name: Verify APKs
+        run: |
+          scripts/verify-apk.sh home/homebutton/build/outputs/apk/release/homebutton-release.apk app.arda.homebutton "Arda Home Button"
+          scripts/verify-apk.sh home/app/build/outputs/apk/release/app-release.apk app.arda.home Arda assets/homebutton.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arda-home
+          path: home/app/build/outputs/apk/release/app-release.apk
+
+  player:
+    name: Arda Player
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - name: NDK and CMake
+        run: sdkmanager --install "ndk;29.0.14206865" "cmake;3.22.1" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Player config from secrets
+        env:
+          NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
+          NUVIO_SUPABASE_FALLBACK_URL: ${{ secrets.NUVIO_SUPABASE_FALLBACK_URL }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+          SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+          PREMIUMIZE_CLIENT_ID: ${{ secrets.PREMIUMIZE_CLIENT_ID }}
+          AVATAR_PUBLIC_BASE_URL: ${{ secrets.AVATAR_PUBLIC_BASE_URL }}
+          TRAILER_API_URL: ${{ secrets.TRAILER_API_URL }}
+        run: scripts/write-player-props.sh
+      - name: Signing key
+        env: { ARDA_KEYSTORE_B64: "${{ secrets.ARDA_KEYSTORE_B64 }}" }
+        run: |
+          if [ -n "$ARDA_KEYSTORE_B64" ]; then
+            echo "$ARDA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/arda.jks"
+            echo "ARDA_KEYSTORE_FILE=$RUNNER_TEMP/arda.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key"
+          fi
+      - name: Unit tests (updater)
+        working-directory: player
+        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*'
+      - name: Build
+        working-directory: player
+        env:
+          ARDA_KEYSTORE_PASSWORD: ${{ secrets.ARDA_KEYSTORE_PASSWORD }}
+          ARDA_KEY_ALIAS: ${{ secrets.ARDA_KEY_ALIAS }}
+          ARDA_KEY_PASSWORD: ${{ secrets.ARDA_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleFullRelease
+      - name: Verify APKs
+        run: |
+          d=player/app/build/outputs/apk/full/release
+          ls -la "$d"
+          scripts/verify-apk.sh "$d/app-full-universal-release.apk" app.arda.player "Arda Player"
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
+          if "$AAPT2" dump xmltree --file AndroidManifest.xml "$d/app-full-universal-release.apk" | grep -E 'authorities.*"com\.nuvio\.tv'; then
+            echo "FAIL: a provider authority clashes with official Nuvio"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arda-player
+          path: |
+            player/app/build/outputs/apk/full/release/app-full-universal-release.apk
+            player/app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk
+            player/app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [home, player]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist }
+      - name: Name APKs
+        run: |
+          t="${GITHUB_REF_NAME}"
+          mkdir out
+          mv dist/arda-home/app-release.apk "out/ArdaHome-$t.apk"
+          for abi in universal arm64-v8a armeabi-v7a; do
+            mv "dist/arda-player/app-full-$abi-release.apk" "out/ArdaPlayer-$t-$abi.apk"
+          done
+          (cd out && sha256sum *.apk > SHA256SUMS.txt)
+          ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
