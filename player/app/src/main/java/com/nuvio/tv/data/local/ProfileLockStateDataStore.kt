@@ -28,6 +28,11 @@ class ProfileLockStateDataStore @Inject constructor(
         decode(prefs[pinEnabledMapKey])
     }
 
+    /** Like [pinEnabled], but null while this TV has never been told which profiles have a PIN. */
+    val pinStates: Flow<Map<Int, Boolean>?> = dataStore.data.map { prefs ->
+        prefs[pinEnabledMapKey]?.let(::decode)
+    }
+
     suspend fun replaceAll(states: Map<Int, Boolean>) {
         dataStore.edit { prefs ->
             prefs[pinEnabledMapKey] = encode(states)

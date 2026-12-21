@@ -92,6 +92,38 @@ jobs:
           name: arda-home
           path: home/app/build/outputs/apk/release/app-release.apk
 
+  # Beside the APK build: compile errors and failing tests show long before the APKs are done.
+  player-tests:
+    name: Arda Player tests
+    needs: changes
+    if: startsWith(github.ref, 'refs/tags/v') || needs.changes.outputs.player == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: NDK and CMake
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;29.0.14206865" "cmake;3.22.1" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - name: Player config from secrets
+        env:
+          NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
+          NUVIO_SUPABASE_FALLBACK_URL: ${{ secrets.NUVIO_SUPABASE_FALLBACK_URL }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+          SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+          PREMIUMIZE_CLIENT_ID: ${{ secrets.PREMIUMIZE_CLIENT_ID }}
+          AVATAR_PUBLIC_BASE_URL: ${{ secrets.AVATAR_PUBLIC_BASE_URL }}
+          TRAILER_API_URL: ${{ secrets.TRAILER_API_URL }}
+        run: scripts/write-player-props.sh
+      - name: Unit tests
+        working-directory: player
+        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' --tests 'com.nuvio.tv.core.launcher.*' --tests 'com.nuvio.tv.data.local.OfficialBackendTest'
+
   player:
     name: Arda Player
     needs: changes
@@ -104,6 +136,7 @@ jobs:
       - name: NDK and CMake
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;29.0.14206865" "cmake;3.22.1" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
       - name: Player config from secrets
         env:
           NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
@@ -133,9 +166,6 @@ jobs:
           else
             echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key (test build only)"
           fi
-      - name: Unit tests (updater)
-        working-directory: player
-        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' --tests 'com.nuvio.tv.data.local.OfficialBackendTest'
       - name: Build
         working-directory: player
         env:
@@ -163,7 +193,7 @@ jobs:
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [home, home-tests, player]
+    needs: [home, home-tests, player, player-tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

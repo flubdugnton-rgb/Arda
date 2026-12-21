@@ -83,6 +83,8 @@ import com.nuvio.tv.core.auth.DeviceSessionRegistration
 import com.nuvio.tv.core.deeplink.DeepLinkHandler
 import com.nuvio.tv.core.deeplink.DeepLinkParser
 import com.nuvio.tv.core.player.PlayerWindowBackdrop
+import com.nuvio.tv.core.launcher.LauncherAccess
+import com.nuvio.tv.core.launcher.PlayerActivities
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.core.sync.ProfileSyncService
 import com.nuvio.tv.core.sync.StartupSyncService
@@ -210,6 +212,12 @@ open class MainActivity : ComponentActivity() {
     lateinit var profileManager: ProfileManager
 
     @Inject
+    lateinit var profileDataStore: com.nuvio.tv.data.local.ProfileDataStore
+
+    @Inject
+    lateinit var profileLockStateDataStore: com.nuvio.tv.data.local.ProfileLockStateDataStore
+
+    @Inject
     lateinit var authManager: AuthManager
 
     @Inject
@@ -238,6 +246,10 @@ open class MainActivity : ComponentActivity() {
 
     private val pendingDeepLinkUrl = MutableStateFlow<String?>(null)
     private val pendingLaunchIntent = MutableStateFlow<Intent?>(null)
+
+    /** Arda Home asked to open in the active profile, or on the profile picker (see [LauncherAccess]). */
+    private val useActiveProfileRequested = mutableStateOf(false)
+    private val showProfilesRequested = mutableStateOf(false)
 
     private lateinit var jankStats: JankStats
 
@@ -275,6 +287,7 @@ open class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         isFirstResumeAfterCreate = true
+        PlayerActivities.onCreate(this)
         window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
 
         // Wire the Activity-level launcher to the tracker
@@ -300,6 +313,7 @@ open class MainActivity : ComponentActivity() {
         val launchEpisode = intent?.getIntExtra("episode", -1)?.takeIf { it >= 0 }
         val launchEpisodeTitle = intent?.getStringExtra("episodeTitle")
         captureDeepLinkIntent(intent)
+        captureProfileRequest(intent, allowPicker = savedInstanceState == null)
 
         setContent {
             var hasSelectedProfileThisSession by rememberSaveable { mutableStateOf(false) }
@@ -355,7 +369,11 @@ open class MainActivity : ComponentActivity() {
             LaunchedEffect(authState, profiles) {
                 if (authState is AuthState.FullAccount) {
                     profileSyncService.pullProfileLockStates()
-                        .onSuccess { profilePinStates = it }
+                        .onSuccess {
+                            profilePinStates = it
+                            // Remembered, so the launcher knows which profiles need their PIN.
+                            profileLockStateDataStore.replaceAll(it)
+                        }
                         .onFailure { profilePinStates = emptyMap() }
                 } else {
                     profilePinStates = emptyMap()
@@ -367,8 +385,33 @@ open class MainActivity : ComponentActivity() {
             }
 
             var profileSwitchedManually by remember { mutableStateOf(false) }
-            val shouldAutoSelectProfile = rememberLastProfileEnabled &&
-                hasEverSelectedProfile && !activeProfileHasPin &&
+            // Whether the active profile needs its PIN, straight from storage: activeProfileId above is 1 until
+            // storage has been read. Null while that isn't known yet.
+            val activeProfileLocked by androidx.compose.runtime.produceState<Boolean?>(null, authState) {
+                if (authState is AuthState.Loading) kotlinx.coroutines.delay(3_000)
+                kotlinx.coroutines.flow.combine(
+                    profileDataStore.activeProfileId,
+                    profileLockStateDataStore.pinStates
+                ) { id, pins -> LauncherAccess.isLocked(id, pins, authState) }.collect { value = it }
+            }
+            val launcherChoseProfile = useActiveProfileRequested.value && !showProfilesRequested.value &&
+                !profileSwitchedManually
+            LaunchedEffect(showProfilesRequested.value) {
+                if (!showProfilesRequested.value) return@LaunchedEffect
+                startupSession++
+                splashTriggered = false
+                profileSwitchedManually = true
+                focusedSplashColor = null
+                focusedSplashBgUrl = null
+                focusedSplashCacheKey = null
+                focusedSplashTheme = null
+                hasSelectedProfileThisSession = false
+                showProfilesRequested.value = false
+            }
+            val shouldAutoSelectProfile = !showProfilesRequested.value &&
+                ((rememberLastProfileEnabled && hasEverSelectedProfile) ||
+                    (launcherChoseProfile && activeProfileLocked == false)) &&
+                !activeProfileHasPin &&
                 !hasSelectedProfileThisSession && !profileSwitchedManually
             if (shouldAutoSelectProfile && !splashTriggered) {
                 splashTriggered = true
@@ -678,7 +721,10 @@ open class MainActivity : ComponentActivity() {
                     val shouldShowProfileSelection =
                         !hasSelectedProfileThisSession && (profiles.size > 1 || activeProfileHasPin)
 
-                    if (shouldShowProfileSelection) {
+                    if (shouldShowProfileSelection && launcherChoseProfile && activeProfileLocked == null) {
+                        // A moment, until it is known that the active profile needs no PIN.
+                        startupDestination = StartupDestination.Loading
+                    } else if (shouldShowProfileSelection) {
                         startupDestination = if (splashTriggered) StartupDestination.Loading else StartupDestination.ProfileSelection
                         val pickerBetaSettings by com.nuvio.tv.ui.screens.player.rememberBetaPerformanceSettings()
                         androidx.compose.runtime.CompositionLocalProvider(
@@ -1186,6 +1232,16 @@ open class MainActivity : ComponentActivity() {
         setIntent(intent)
         captureDeepLinkIntent(intent)
         captureLaunchIntent(intent)
+        captureProfileRequest(intent, allowPicker = true)
+    }
+
+    private fun captureProfileRequest(intent: Intent?, allowPicker: Boolean) {
+        if (intent?.getBooleanExtra(LauncherAccess.EXTRA_USE_ACTIVE_PROFILE, false) == true) {
+            useActiveProfileRequested.value = true
+        }
+        if (allowPicker && intent?.getBooleanExtra(LauncherAccess.EXTRA_SHOW_PROFILES, false) == true) {
+            showProfilesRequested.value = true
+        }
     }
 
     private fun captureDeepLinkIntent(intent: Intent?) {
@@ -1255,6 +1311,7 @@ open class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        PlayerActivities.onDestroy(this)
         PluginRuntimeHooks.onActivityDestroy(this)
     }
 }

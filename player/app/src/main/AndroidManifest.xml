@@ -61,6 +61,12 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Profiles for Arda Home. Exported, but the provider itself refuses every other app. -->
+        <provider
+            android:name=".core.launcher.LauncherProvider"
+            android:authorities="${applicationId}.launcher"
+            android:exported="true" />
+
         <receiver
             android:name=".core.sync.androidtv.TvChannelBootReceiver"
             android:exported="true">
