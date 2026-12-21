@@ -15,8 +15,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      home: ${{ steps.f.outputs.home }}
+      player: ${{ steps.f.outputs.player }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: f
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            home: [home/**, scripts/**, .github/workflows/**]
+            player: [player/**, scripts/**, .github/workflows/**]
+
   home:
     name: Arda Home + Home Button
+    needs: changes
+    # Tags always build everything; other pushes only build what changed.
+    if: startsWith(github.ref, 'refs/tags/v') || needs.changes.outputs.home == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +64,7 @@ jobs:
           ARDA_KEY_PASSWORD: ${{ secrets.ARDA_KEY_PASSWORD }}
         run: |
           bash ../scripts/test-version-from-tag.sh
-          ./gradlew --no-daemon :homebutton:testDebugUnitTest :app:assembleRelease
+          ./gradlew --no-daemon :homebutton:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease
       - name: Verify APKs
         run: |
           scripts/verify-apk.sh home/homebutton/build/outputs/apk/release/homebutton-release.apk app.arda.homebutton "Arda Home Button"
@@ -58,6 +76,8 @@ jobs:
 
   player:
     name: Arda Player
+    needs: changes
+    if: startsWith(github.ref, 'refs/tags/v') || needs.changes.outputs.player == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
