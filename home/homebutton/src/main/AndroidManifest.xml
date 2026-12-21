@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <queries>
+        <package android:name="app.arda.home" />
+        <package android:name="com.google.android.apps.tv.dreamx" />
+    </queries>
+
+    <!-- No screens of its own: Arda installs it and opens Accessibility so it can be switched on. -->
+    <application
+        android:label="@string/label"
+        android:icon="@drawable/icon"
+        android:allowBackup="false">
+        <service
+            android:name=".HomeKeyService"
+            android:exported="true"
+            android:label="@string/label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/service" />
+        </service>
+    </application>
+</manifest>
