@@ -1,0 +1,22 @@
+Arda — Android TV home screen and media app
+Copyright (C) 2026 Arda contributors
+Licensed under the GNU General Public License v3.0 (see LICENSE).
+
+Arda is built from these open-source projects. Thank you to their authors.
+
+- Nuvio TV — NuvioMedia — GPL-3.0 — https://github.com/NuvioMedia/NuvioTV
+- Nuvio Echo — Laking22 — GPL-3.0 — https://github.com/Laking22/Nuvio-Echo
+  (player/ is a fork of Nuvio Echo; imported commit recorded below)
+- Nuvio Beacon — antgash — GPL-3.0 — https://github.com/antgash/NuvioTVbeacon
+- beacon (BeaconHome) — antgash — MIT — https://github.com/antgash/BeaconHome
+  (itself a fork of Horizon Home Kit by jyotiprakash101, MIT).
+  home/homebutton is a Kotlin port of beacon's Home button helper.
+- Veil — trbrnt — GPL-3.0 — https://github.com/trbrnt/Veil
+- Inter typeface — Rasmus Andersson — SIL Open Font License 1.1
+
+The full MIT license of BeaconHome / Horizon Home Kit is in licenses/BeaconHome-MIT.txt.
+
+Arda is not affiliated with Apple Inc. Apple TV and tvOS are trademarks of Apple Inc.
+No Apple fonts, icons, sounds or images are included.
+
+Imported sources:
