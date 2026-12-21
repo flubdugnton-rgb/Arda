@@ -33,6 +33,9 @@ object ArdaColors {
     val Primary = Color(0xFFFFFFFF)
     val Secondary = Color(0x99EBEBF5)
     val GlassFill = Color(0x24FFFFFF)
+    /** A panel over the home screen: nearly opaque, as nothing behind it is blurred. */
+    val Panel = Color(0xF0222226)
+    val AvatarFallback = Color(0xFF48484A)
     val GlassStroke = Color(0x38FFFFFF)
     val FocusedPill = Color(0xFFFFFFFF)
     val OnFocusedPill = Color(0xFF000000)
@@ -48,19 +51,20 @@ val Inter = FontFamily(
     Font(R.font.inter_bold, FontWeight.Bold),
 )
 
+/** tvOS's sizes, for a 1920-wide screen (see ArdaScreen). */
 object ArdaType {
-    val HeroTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 56.sp, letterSpacing = (-0.5).sp)
-    val HeroMeta = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 22.sp)
-    val RowTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
-    val Caption = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 18.sp)
-    val Clock = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 26.sp)
-    val Body = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 22.sp)
-    val Title = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 40.sp)
+    val HeroTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 76.sp, letterSpacing = (-0.5).sp)
+    val HeroMeta = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 29.sp)
+    val RowTitle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 31.sp)
+    val Caption = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 25.sp)
+    val Clock = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 31.sp)
+    val Body = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 29.sp)
+    val Title = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 57.sp)
 }
 
 object ArdaShapes {
-    val Tile = RoundedCornerShape(12.dp)
-    val Card = RoundedCornerShape(14.dp)
-    val Dock = RoundedCornerShape(28.dp)
+    val Tile = RoundedCornerShape(20.dp)
+    val Card = RoundedCornerShape(20.dp)
+    val Dock = RoundedCornerShape(40.dp)
     val Pill = RoundedCornerShape(50)
 }

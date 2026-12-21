@@ -13,6 +13,7 @@ import app.arda.home.ui.home.BannerCache
 import app.arda.home.ui.home.HomeEvent
 import app.arda.home.ui.home.HomeScreen
 import app.arda.home.ui.home.HomeViewModel
+import app.arda.home.ui.theme.ArdaScreen
 
 /** Arda's home screen. Home while it is already in front scrolls back to the top. */
 class HomeActivity : ComponentActivity() {
@@ -28,7 +29,7 @@ class HomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            HomeScreen(vm, onOpenSetup = { startActivity(Intent(this, SetupActivity::class.java)) })
+            ArdaScreen { HomeScreen(vm, onOpenSetup = { startActivity(Intent(this, SetupActivity::class.java)) }) }
         }
         registerReceiver(packagesChanged, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -52,8 +53,4 @@ class HomeActivity : ComponentActivity() {
         runCatching { unregisterReceiver(packagesChanged) }
         super.onDestroy()
     }
-
-    /** Back on the home screen has nowhere to go. */
-    @Suppress("OVERRIDE_DEPRECATION")
-    override fun onBackPressed() = Unit
 }

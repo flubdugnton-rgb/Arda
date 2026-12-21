@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import app.arda.home.data.ProfilesRepository.Companion.inActiveProfile
 
 /** Installed TV apps (Arda's own apps left out), their banners, and opening them. */
 class AppsRepository(private val context: Context) {
@@ -35,7 +36,7 @@ class AppsRepository(private val context: Context) {
 
     fun launch(pkg: String): Boolean {
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return false
-        return runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+        return runCatching { context.startActivity(intent.inActiveProfile(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
     }
 
     private companion object {

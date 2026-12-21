@@ -42,6 +42,7 @@ import app.arda.home.R
 import app.arda.home.data.TrailerPrefs
 import app.arda.home.ui.home.HomeViewModel
 import app.arda.home.ui.theme.ArdaColors
+import app.arda.home.ui.theme.ArdaScreen
 import app.arda.home.ui.theme.ArdaShapes
 import app.arda.home.ui.theme.ArdaType
 
@@ -57,7 +58,7 @@ class SetupActivity : ComponentActivity() {
         helper = HelperInstaller(this)
         trailers = TrailerPrefs(this)
         denials = getPreferences(MODE_PRIVATE).getInt("denials", 0)
-        setContent { SetupScreen() }
+        setContent { ArdaScreen { SetupScreen() } }
     }
 
     override fun onResume() {
@@ -139,7 +140,13 @@ class SetupActivity : ComponentActivity() {
 
 /** A tvOS settings row: translucent at rest; a white pill with black text when focused. */
 @Composable
-fun SettingsRow(title: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun SettingsRow(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val bg by animateColorAsState(if (focused) ArdaColors.FocusedPill else ArdaColors.GlassFill, label = "rowBg")
@@ -155,6 +162,10 @@ fun SettingsRow(title: String, value: String, modifier: Modifier = Modifier, onC
             .padding(horizontal = 24.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leading?.let {
+            it()
+            Box(Modifier.width(20.dp))
+        }
         Text(title, style = ArdaType.Body, color = fg, modifier = Modifier.weight(1f))
         Text(value, style = ArdaType.Body, color = if (focused) fg.copy(alpha = 0.6f) else ArdaColors.Secondary)
         Box(Modifier.width(4.dp))

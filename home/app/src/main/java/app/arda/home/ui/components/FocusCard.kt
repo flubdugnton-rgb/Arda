@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -43,6 +44,7 @@ fun FocusCard(
     modifier: Modifier = Modifier,
     onFocus: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    shape: Shape = if (kind == FocusKind.TILE) ArdaShapes.Tile else ArdaShapes.Card,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -51,7 +53,6 @@ fun FocusCard(
     val spring = spring<Float>(dampingRatio = ArdaMotion.SPRING_DAMPING, stiffness = ArdaMotion.SPRING_STIFFNESS)
     val scale by animateFloatAsState(ArdaMotion.focusScale(kind, focused), spring, label = "focusScale")
     val lift by animateFloatAsState(if (focused) 1f else 0f, spring, label = "focusLift")
-    val shape = if (kind == FocusKind.TILE) ArdaShapes.Tile else ArdaShapes.Card
 
     LaunchedEffect(focused) { if (focused) onFocus() }
 

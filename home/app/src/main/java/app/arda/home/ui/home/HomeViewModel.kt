@@ -3,16 +3,28 @@ package app.arda.home.ui.home
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.ContentObserver
+import android.media.tv.TvContract
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.arda.home.R
 import app.arda.home.data.AppsRepository
 import app.arda.home.data.CwItem
+import app.arda.home.data.Profile
+import app.arda.home.data.ProfilesRepository
+import app.arda.home.data.ProfilesRepository.Companion.inActiveProfile
+import app.arda.home.data.SwitchResult
 import app.arda.home.data.TitleRef
 import app.arda.home.data.TrailerPrefs
 import app.arda.home.data.TrailerRepository
 import app.arda.home.data.WatchNextRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,20 +40,80 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(HomeState.EMPTY)
     val state: StateFlow<HomeState> = _state.asStateFlow()
     private var loading: Job? = null
+    private val profilesRepo = ProfilesRepository(app)
+    private val _profiles = MutableStateFlow<List<Profile>>(emptyList())
+    val profiles: StateFlow<List<Profile>> = _profiles.asStateFlow()
+    private var switching: Job? = null
 
     fun onEvent(event: HomeEvent) = _state.update { reduce(it, event) }
 
-    /** Reloads apps and Continue Watching (on start, on return to Home, when apps are installed or removed). */
+    private var appsStale = true
+    private var profilesLoading: Job? = null
+
+    /** The TV's Watch Next table changed. The player writes to it after Arda is already back in front. */
+    private val watchNextObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = load(afterMs = 300) // it changes row by row: once, at the end
+    }
+    private var observing = false
+
+    /** Reloads apps, profiles and Continue Watching (on start, on return to Home, when apps are installed or removed). */
     fun refresh() {
-        // A newer refresh wins: onResume and app-install broadcasts can arrive together.
+        appsStale = true
+        load()
+        loadProfiles()
+    }
+
+    private fun load(afterMs: Long = 0) {
+        // The newest reload wins: onResume, installs and Watch Next changes can arrive together.
         loading?.cancel()
         loading = viewModelScope.launch {
+            delay(afterMs)
             val ctx = getApplication<Application>()
             val allowed = READ_TV.any { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+            if (allowed && !observing) observing = runCatching {
+                ctx.contentResolver.registerContentObserver(TvContract.WatchNextPrograms.CONTENT_URI, true, watchNextObserver)
+            }.isSuccess
             val cw = if (allowed) watchNext.load() else Result.failure(SecurityException("no TV listings access"))
-            val appList = withContext(Dispatchers.IO) { apps.load() }
+            // Still stale if a newer reload cancels this one first, so that one loads them.
+            val appList = if (appsStale) withContext(Dispatchers.IO) { apps.load() } else state.value.apps
+            ensureActive()
+            appsStale = false
             onEvent(HomeEvent.Loaded(cw.getOrDefault(emptyList()), appList, cwAvailable = cw.isSuccess))
         }
+    }
+
+    private fun loadProfiles() {
+        profilesLoading?.cancel()
+        profilesLoading = viewModelScope.launch {
+            // No answer (the player is updating, say): keep showing the last known ones.
+            profilesRepo.load()?.let { _profiles.value = it }
+        }
+    }
+
+    fun switchProfile(profile: Profile) {
+        if (profile.active || switching?.isActive == true) return
+        switching = viewModelScope.launch {
+            when (profilesRepo.switchTo(profile)) {
+                SwitchResult.OK -> {
+                    _profiles.update { list -> list.map { it.copy(active = it.id == profile.id) } }
+                    load()
+                }
+                SwitchResult.PIN_REQUIRED -> if (!profilesRepo.openPicker(profile.pkg)) switchFailed()
+                SwitchResult.FAILED -> { switchFailed(); loadProfiles() }
+            }
+        }
+    }
+
+    /** New profiles, names, pictures and PINs are the player's business. */
+    fun manageProfiles() {
+        profiles.value.firstOrNull()?.let { profilesRepo.openPicker(it.pkg) }
+    }
+
+    private fun switchFailed() =
+        Toast.makeText(getApplication(), R.string.profile_switch_failed, Toast.LENGTH_SHORT).show()
+
+    override fun onCleared() {
+        if (observing) getApplication<Application>().contentResolver.unregisterContentObserver(watchNextObserver)
     }
 
     /** The title's trailers, or none when they are turned off in Settings. */
@@ -52,7 +124,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         val opened = item.intentUri?.let { uri ->
             runCatching {
-                ctx.startActivity(Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ctx.startActivity(Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).inActiveProfile(item.pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 true
             }.getOrDefault(false)
         } ?: false

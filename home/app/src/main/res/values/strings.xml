@@ -9,6 +9,11 @@
     <string name="setup_home_button">Home button opens Arda</string>
     <string name="setup_trailers">Trailers on the home screen</string>
     <string name="setup_default_home">Default home screen</string>
+    <string name="profiles">Profiles</string>
+    <string name="profile_pin">PIN</string>
+    <string name="profiles_manage">Manage profiles</string>
+    <string name="profile_switch">Profile: %1$s</string>
+    <string name="profile_switch_failed">Couldn\'t switch profile</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="helper_not_installed">Install</string>

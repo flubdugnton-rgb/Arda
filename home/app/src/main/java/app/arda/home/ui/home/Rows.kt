@@ -72,7 +72,7 @@ fun CwRow(
                     kind = FocusKind.CARD,
                     onClick = { onOpen(item) },
                     onFocus = { onFocus(i) },
-                    modifier = Modifier.size(320.dp, 180.dp).let { if (i == 0) it.focusRequester(firstItem) else it },
+                    modifier = Modifier.size(420.dp, 236.dp).let { if (i == 0) it.focusRequester(firstItem) else it },
                 ) {
                     Box(Modifier.fillMaxSize().background(Color(0xFF1C1C1E)), contentAlignment = Alignment.Center) {
                         Text(item.title, style = ArdaType.Caption, color = ArdaColors.Primary, maxLines = 2,
@@ -93,7 +93,7 @@ fun CwSetupCard(firstItem: FocusRequester, onFocus: () -> Unit, onOpen: () -> Un
         kind = FocusKind.CARD,
         onClick = onOpen,
         onFocus = onFocus,
-        modifier = Modifier.padding(start = 80.dp).size(420.dp, 140.dp).focusRequester(firstItem),
+        modifier = Modifier.padding(start = 80.dp).size(760.dp, 180.dp).focusRequester(firstItem),
     ) {
         GlassSurface(Modifier.fillMaxSize(), ArdaShapes.Card) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
@@ -133,7 +133,7 @@ fun AppsDock(
                     kind = FocusKind.TILE,
                     onClick = { onOpen(app) },
                     onFocus = { onFocus(i) },
-                    modifier = Modifier.size(200.dp, 120.dp).let { if (i == 0) it.focusRequester(firstItem) else it },
+                    modifier = Modifier.size(240.dp, 144.dp).let { if (i == 0) it.focusRequester(firstItem) else it },
                 ) {
                     val art by produceState<ImageBitmap?>(null, app.pkg, apps) { value = banner(app.pkg) }
                     Box(Modifier.fillMaxSize().background(Color(0xFF1C1C1E)), contentAlignment = Alignment.Center) {
