@@ -44,4 +44,21 @@ class HomeStateTest {
     }
 
     @Test fun emptyHomeHasEmptyHero() = assertEquals(Hero(null, null, "", null), heroFor(HomeState.EMPTY))
+
+    @Test fun reloadFollowsTheFocusedItemWhenItMoves() {
+        val s = reduce(HomeState.EMPTY, HomeEvent.Loaded(cw(4), apps(3), cwAvailable = true))
+            .let { reduce(it, HomeEvent.Focused(Focus.Cw(3))) }
+        val reordered = listOf(cw(4)[3].copy(engagedAt = 9)) + cw(4).take(3)
+        val after = reduce(s, HomeEvent.Loaded(reordered, apps(3), cwAvailable = true))
+        assertEquals(Focus.Cw(0), after.focused)
+        assertEquals("T3", heroFor(after).title)
+    }
+
+    @Test fun uninstallBeforeFocusedAppKeepsTheSameApp() {
+        val s = reduce(HomeState.EMPTY, HomeEvent.Loaded(emptyList(), apps(3), cwAvailable = true))
+            .let { reduce(it, HomeEvent.Focused(Focus.App(2))) }
+        val after = reduce(s, HomeEvent.Loaded(emptyList(), apps(3).drop(1), cwAvailable = true))
+        assertEquals(Focus.App(1), after.focused)
+        assertEquals("p2", heroFor(after).appPkg)
+    }
 }
