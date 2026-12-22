@@ -124,6 +124,13 @@ fun HomeScreen(
     val hasCatalogContent = uiState.catalogRows.any { it.items.isNotEmpty() }
     val hasCollectionContent = uiState.homeRows.any { it is HomeRow.CollectionRow }
     val hasHeroContent = uiState.heroItems.isNotEmpty()
+    // The TV's apps are on this screen, so it is always shown: signed out, offline or without a single catalog.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val apps by remember(context) { com.nuvio.tv.ui.newlook.home.installedApps(context) }.apps.collectAsStateWithLifecycle()
+    val hasApps = apps != null
+    com.nuvio.tv.ui.newlook.home.OnNetworkReturn {
+        if (uiState.catalogRows.none { it.items.isNotEmpty() }) viewModel.onEvent(HomeEvent.OnRetry)
+    }
     val modernPresentationReady =
         modernPresentation.rows.list.isNotEmpty() ||
             (uiState.heroSectionEnabled && hasHeroContent && !hasCatalogContent && !hasCollectionContent)
@@ -191,6 +198,10 @@ fun HomeScreen(
         }
     }
 
+    // Without catalogs, once the wait for them is over: the page with what there is.
+    val showAppsOnly = hasApps && homeStableGateReleased && !modernPresentationReady
+    val pageReady = modernPresentationReady || showAppsOnly
+
     LaunchedEffect(Unit) {
         // Safety timeout — if catalogs and CW haven't loaded within this
         // window, show whatever is available.  Covers edge cases like
@@ -208,15 +219,17 @@ fun HomeScreen(
     val hasAnyContent = uiState.catalogRows.isNotEmpty() ||
         (uiState.continueWatchingEnabled && uiState.continueWatchingItems.isNotEmpty()) ||
         uiState.heroItems.isNotEmpty() ||
-        hasCollectionContent
+        hasCollectionContent ||
+        showAppsOnly
     val showStartupLoader = when {
         !uiState.layoutPreferencesReady -> true
         uiState.isLoading && !hasAnyContent -> true
+        showAppsOnly -> !showHomeContentWithAnimation || !homeSettled
         uiState.error == noAddonsError && uiState.catalogRows.isEmpty() -> !homeStableGateReleased
         uiState.error == noCatalogAddonsError && uiState.catalogRows.isEmpty() && !hasCollectionContent && !hasHeroContent -> !homeStableGateReleased
         uiState.error != null && uiState.catalogRows.isEmpty() -> false
         !uiState.isLoading && !hasAnyContent -> !homeStableGateReleased
-        else -> !homeStableGateReleased || !modernPresentationReady || !showHomeContentWithAnimation || !homeSettled
+        else -> !homeStableGateReleased || !pageReady || !showHomeContentWithAnimation || !homeSettled
     }
 
     // Reports the home screen as fully drawn once it leaves the loading state so startup timing is measurable and post-launch work can be deferred.
@@ -246,7 +259,7 @@ fun HomeScreen(
                 Unit
             }
 
-            uiState.error == noAddonsError && uiState.catalogRows.isEmpty() -> {
+            uiState.error == noAddonsError && uiState.catalogRows.isEmpty() && !showAppsOnly -> {
                 if (!homeStableGateReleased) {
                     Unit
                 } else {
@@ -263,7 +276,7 @@ fun HomeScreen(
                 }
             }
 
-            uiState.error == noCatalogAddonsError && uiState.catalogRows.isEmpty() && !hasCollectionContent && !hasHeroContent -> {
+            uiState.error == noCatalogAddonsError && uiState.catalogRows.isEmpty() && !hasCollectionContent && !hasHeroContent && !showAppsOnly -> {
                 if (!homeStableGateReleased) {
                     Unit
                 } else {
@@ -280,7 +293,7 @@ fun HomeScreen(
                 }
             }
 
-            uiState.error != null && uiState.catalogRows.isEmpty() -> {
+            uiState.error != null && uiState.catalogRows.isEmpty() && !showAppsOnly -> {
                 ErrorState(
                     message = uiState.error ?: stringResource(R.string.error_generic),
                     onRetry = { viewModel.onEvent(HomeEvent.OnRetry) }
@@ -311,7 +324,7 @@ fun HomeScreen(
                 // Once released, never go back to loading (homeStableGateReleased is rememberSaveable).
                 if (!homeStableGateReleased) {
                     Unit
-                } else if (!modernPresentationReady) {
+                } else if (!pageReady) {
                     Unit
                 } else {
                     // Flip showHomeContentWithAnimation on the next frame so
@@ -372,6 +385,16 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        val problem = uiState.error
+        if (showAppsOnly && problem != null) {
+            Text(
+                text = problem,
+                style = MaterialTheme.typography.bodyLarge,
+                color = NuvioTheme.colors.TextSecondary,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 150.dp)
+            )
         }
 
         if (showHomeLoader) {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_apps">Apps</string>
+    <string name="launcher_setup">Arda home screen</string>
+    <string name="launcher_setup_body">Make the remote\'s Home button open Arda.</string>
+    <string name="launcher_home_button">Home button opens Arda</string>
+    <string name="launcher_default_home">Default home app</string>
+    <string name="launcher_tv_settings">TV settings</string>
+    <string name="launcher_helper_install">Install</string>
+    <string name="launcher_helper_update">Update</string>
+    <string name="launcher_helper_turn_on">Turn on</string>
+    <string name="launcher_helper_on">On</string>
+    <string name="launcher_open_failed">Couldn\'t open it</string>
+</resources>

@@ -207,7 +207,12 @@ internal interface NewLookHomeSource {
      * and grand rows), the built-in rows and today's Smart Highlights.
      */
     suspend fun awaitStartupSources() {}
+    /** The TV's apps; null until they have been read. */
+    val installedApps: StateFlow<List<com.nuvio.tv.core.launcher.InstalledApp>?> get() = NoApps
+    fun refreshInstalledApps() {}
 }
+
+private val NoApps = kotlinx.coroutines.flow.MutableStateFlow<List<com.nuvio.tv.core.launcher.InstalledApp>?>(null)
 
 private fun viewModelSource(
     viewModel: HomeViewModel,
@@ -215,7 +220,8 @@ private fun viewModelSource(
     enricher: NewLookEnricher,
     streamPrefetcher: dagger.Lazy<StreamPrefetcher>,
     smart: com.nuvio.tv.core.home.smart.SmartHighlightsRepository,
-    betaStore: com.nuvio.tv.data.local.BetaPerformanceSettingsDataStore
+    betaStore: com.nuvio.tv.data.local.BetaPerformanceSettingsDataStore,
+    apps: com.nuvio.tv.core.launcher.InstalledApps
 ) = object : NewLookHomeSource {
     override val memory get() = viewModel.newLookMemory
     override val scrollToTop get() = viewModel.scrollToTopTrigger
@@ -251,7 +257,10 @@ private fun viewModelSource(
         betaStore.awaitLoaded()
         builtIns.firstLoadDone.first { it }
         smart.firstLoadDone.first { it }
+        apps.apps.first { it != null }
     }
+    override val installedApps get() = apps.apps
+    override fun refreshInstalledApps() = apps.refresh()
     override suspend fun onSmartHighlightChoice(choice: SmartHighlightChoice) {
         when (choice) {
             is SmartHighlightChoice.NotThisTitle -> betaStore.excludeFromHighlight(choice.themeId, choice.itemId)
@@ -295,7 +304,7 @@ internal fun NewLookHome(
     val source = remember(viewModel, entryPoint) {
         viewModelSource(
             viewModel, entryPoint.builtInRows(), entryPoint.enricher(), entryPoint.streamPrefetcher(),
-            entryPoint.smartHighlights(), entryPoint.betaSettingsStore()
+            entryPoint.smartHighlights(), entryPoint.betaSettingsStore(), installedApps(context)
         )
     }
     val themeDataStore = remember(entryPoint) { entryPoint.themeDataStore() }
@@ -394,6 +403,7 @@ internal fun NewLookHomeContent(
             if (event == Lifecycle.Event.ON_RESUME) {
                 scope.launch { source.refreshBuiltIns() }
                 scope.launch { source.refreshSmartHighlights() }
+                source.refreshInstalledApps()
                 val away = memory.stoppedAt.takeIf { it > 0 }?.let { android.os.SystemClock.elapsedRealtime() - it } ?: 0L
                 if (away >= RESHUFFLE_AFTER_MS) {
                     memory.featuredOrder = null
@@ -430,8 +440,16 @@ internal fun NewLookHomeContent(
     val homePosterPattern = uiState.customPosterUrlPattern
         .takeIf { com.nuvio.tv.core.poster.CustomPosterScreen.HOME in uiState.customPosterEnabledScreens }
         .orEmpty()
+    OnNetworkReturn {
+        scope.launch { source.refreshBuiltIns() }
+        scope.launch { source.refreshSmartHighlights() }
+    }
+    val apps by source.installedApps.collectAsState()
+    val appsTitle = stringResource(R.string.launcher_apps)
+    val setupTitle = stringResource(R.string.launcher_setup)
+    val appTiles = remember(apps, appsTitle, setupTitle) { apps?.let { appsRow(it, appsTitle, setupTitle) } }
     val rows = remember(
-        presentation.rows, builtIns, titles,
+        appTiles, presentation.rows, builtIns, titles,
         settings.highlightedRows, settings.hiddenBuiltInRows, settings.plainBuiltInRows, settings.grandRows,
         settings.homeRowOrder, smartHighlights, settings.enrichment, settings.smartHighlightAiNames,
         settings.blockedHighlights, settings.snoozedHighlights, settings.highlightExclusions, homePosterPattern,
@@ -439,7 +457,7 @@ internal fun NewLookHomeContent(
     ) {
         buildNewLookRows(
             presentation.rows.list, builtIns.withCustomPosterUrls(homePosterPattern), settings, titles, smartHighlights
-        )
+        ).asHomeScreen(appTiles)
     }
     var sourcesIn by remember { mutableStateOf(false) }
     LaunchedEffect(source) {
@@ -670,7 +688,8 @@ internal fun NewLookHomeContent(
                 chrome?.reportPageScroll(if (index == 0) offset.toFloat() else 100_000f)
             }
     }
-    val headerHeightPx = with(density) { NewLookLayout.RowsTop.roundToPx() }
+    val rowsTop = if (settings.heroEdgeToEdge) NewLookLayout.RowsTopEdge else NewLookLayout.RowsTop
+    val headerHeightPx = with(density) { rowsTop.roundToPx() }
     // The screen in pixels, so the focused row rests 10 dp above the bottom whatever the interface size.
     val screenHeightPx = (LocalConfiguration.current.screenHeightDp * context.resources.displayMetrics.density).toInt()
     val rowHeightsPx = remember(rows, dims, density) { rows.map { with(density) { it.height(dims).roundToPx() } } }
@@ -1116,6 +1135,7 @@ internal fun NewLookHomeContent(
                                     onNavigateToDetail(payload.itemId, payload.itemType, payload.addonBaseUrl)
                                 }
                                 is ModernPayload.CollectionFolder -> onNavigateToFolderDetail(payload.collectionId, payload.folderId)
+                                is ModernPayload.App -> openAppTile(context, payload.pkg)
                             }
                         },
                         onLongClick = { item ->
@@ -1128,6 +1148,7 @@ internal fun NewLookHomeContent(
                                     item.metaPreview?.let { onCatalogItemLongPress(it, payload.addonBaseUrl) }
                                 }
                                 is ModernPayload.CollectionFolder -> Unit
+                                is ModernPayload.App -> if (payload.pkg != SETUP_TILE) installedApps(context).openDetails(context, payload.pkg)
                             }
                         }
                     )
@@ -1334,7 +1355,7 @@ private fun HeroBlock(
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height + dropPx) { placeable.place(0, dropPx) }
             }
-            .height(NewLookLayout.RowsTop)
+            .height(if (edgeToEdge) NewLookLayout.RowsTopEdge else NewLookLayout.RowsTop)
     ) {
         // The ambient tint: the current title's colour glowing around the window, following the carousel. An
         // edge-to-edge hero has no window to glow around.
@@ -1387,7 +1408,7 @@ private fun HeroBlock(
                 edgeToEdge = edgeToEdge,
                 textStart = if (edgeToEdge) contentStart else 24.dp,
                 textBottom = if (edgeToEdge) {
-                    NewLookLayout.EdgeHeroHeight - NewLookLayout.RowsTop + NewLookLayout.EdgeHeroTextAboveRows
+                    NewLookLayout.EdgeHeroHeight - NewLookLayout.RowsTopEdge + NewLookLayout.EdgeHeroTextAboveRows
                 } else 20.dp
             )
         }
@@ -1404,6 +1425,7 @@ private fun HeroBlock(
                 topBar(Modifier)
             }
         }
+        if (!underBar) HomeClock(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 40.dp))
     }
 }
 
@@ -1671,6 +1693,15 @@ private fun RowCard(
             trailerAudioUrl = if (open) trailerAudioUrl else null,
             muted = muted
         )
+        row.kind == RowKind.APPS -> AppTile(
+            item = item,
+            width = row.cardWidth(dims),
+            height = row.cardHeight(dims),
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onFocusChanged = onFocusChanged,
+            modifier = modifier
+        )
         row.kind == RowKind.COLLECTION -> CollectionTile(
             item = item,
             width = row.cardWidth(dims),
@@ -1740,6 +1771,10 @@ private fun RowCard(
 /** Under the focused card: the details line, and for highlighted rows the synopsis under it. */
 @Composable
 private fun RowMeta(row: NewLookRow, item: ModernCarouselItem, details: NewLookDetails?, dims: NewLookDimens) {
+    if (row.kind == RowKind.APPS) {
+        Text(item.title, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        return
+    }
     val preview = item.heroPreview
     if (row.collection || row.kind == RowKind.COLLECTION) {
         val folder = item.payload as? ModernPayload.CollectionFolder

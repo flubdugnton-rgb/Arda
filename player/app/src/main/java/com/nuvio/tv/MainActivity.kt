@@ -84,7 +84,7 @@ import com.nuvio.tv.core.deeplink.DeepLinkHandler
 import com.nuvio.tv.core.deeplink.DeepLinkParser
 import com.nuvio.tv.core.player.PlayerWindowBackdrop
 import com.nuvio.tv.core.launcher.LauncherAccess
-import com.nuvio.tv.core.launcher.PlayerActivities
+import com.nuvio.tv.launcher.ArdaHome
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.core.sync.ProfileSyncService
 import com.nuvio.tv.core.sync.StartupSyncService
@@ -134,6 +134,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -248,9 +249,12 @@ open class MainActivity : ComponentActivity() {
     private val pendingDeepLinkUrl = MutableStateFlow<String?>(null)
     private val pendingLaunchIntent = MutableStateFlow<Intent?>(null)
 
-    /** Arda Home asked to open in the active profile, or on the profile picker (see [LauncherAccess]). */
-    private val useActiveProfileRequested = mutableStateOf(false)
-    private val showProfilesRequested = mutableStateOf(false)
+    /** The app runs as the TV's home screen: it opens straight into the last profile and is never left. */
+    private val isHomeScreen get() = this is ArdaHome
+
+    /** Counts presses of the Home button; true when Home was already on screen, so it goes back to its top. */
+    private val homePresses = MutableStateFlow(0 to false)
+    private var stopped = false
 
     private lateinit var jankStats: JankStats
 
@@ -288,7 +292,6 @@ open class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         isFirstResumeAfterCreate = true
-        PlayerActivities.onCreate(this)
         window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
 
         // Wire the Activity-level launcher to the tracker
@@ -314,7 +317,6 @@ open class MainActivity : ComponentActivity() {
         val launchEpisode = intent?.getIntExtra("episode", -1)?.takeIf { it >= 0 }
         val launchEpisodeTitle = intent?.getStringExtra("episodeTitle")
         captureDeepLinkIntent(intent)
-        captureProfileRequest(intent, allowPicker = savedInstanceState == null)
 
         setContent {
             var hasSelectedProfileThisSession by rememberSaveable { mutableStateOf(false) }
@@ -402,25 +404,9 @@ open class MainActivity : ComponentActivity() {
                 fromServer || activeProfileLocked == true
             }
 
-            val launcherChoseProfile = useActiveProfileRequested.value && !showProfilesRequested.value &&
-                !profileSwitchedManually
-            LaunchedEffect(showProfilesRequested.value) {
-                if (!showProfilesRequested.value) return@LaunchedEffect
-                // Continue Watching and the app's icon open different activities: none of the old profile's may be
-                // left under this one.
-                PlayerActivities.closeOthers(this@MainActivity)
-                startupSession++
-                splashTriggered = false
-                profileSwitchedManually = true
-                focusedSplashColor = null
-                focusedSplashBgUrl = null
-                focusedSplashCacheKey = null
-                focusedSplashTheme = null
-                hasSelectedProfileThisSession = false
-                showProfilesRequested.value = false
-            }
-            val shouldAutoSelectProfile = !showProfilesRequested.value &&
-                ((rememberLastProfileEnabled && hasEverSelectedProfile) || launcherChoseProfile) &&
+            val opensLastProfile = isHomeScreen && !profileSwitchedManually
+            val shouldAutoSelectProfile =
+                ((rememberLastProfileEnabled || opensLastProfile) && hasEverSelectedProfile) &&
                 activeProfileLocked == false && !activeProfileHasPin &&
                 !hasSelectedProfileThisSession && !profileSwitchedManually
             if (shouldAutoSelectProfile && !splashTriggered) {
@@ -677,8 +663,16 @@ open class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.fillMaxSize()) {
 
                     var startupDestination = StartupDestination.Loading
+                    // Without a network the account stays "loading". The TV's home screen can't wait for that: the
+                    // apps are on it.
+                    var authWaitOver by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        delay(HOME_AUTH_WAIT_MS)
+                        authWaitOver = true
+                    }
                     val surfaceContentReady = hasSeenAuthQrOnFirstLaunch != null &&
-                        authState !is AuthState.Loading
+                        (authState !is AuthState.Loading ||
+                            (isHomeScreen && authWaitOver && hasSeenAuthQrOnFirstLaunch == true))
 
                     if (!surfaceContentReady) {
                         // Still loading auth state; nothing to show yet.
@@ -689,7 +683,7 @@ open class MainActivity : ComponentActivity() {
                     ) {
                         startupDestination = StartupDestination.Setup
                         AuthQrSignInScreen(
-                            onBackPress = { finish() },
+                            onBackPress = { if (!isHomeScreen) finish() },
                             onContinue = {
                                 lifecycleScope.launch {
                                     val shouldRunRemoteOnboardingSync =
@@ -861,6 +855,16 @@ open class MainActivity : ComponentActivity() {
                                 popUpTo(Screen.Stream.route) { inclusive = true }
                                 launchSingleTop = true
                             }
+                        }
+                    }
+
+                    // The Home button: from anywhere in the app (a film playing included) to Home, and to its top if
+                    // the app was what was on screen. Coming back from another app keeps the place on Home.
+                    LaunchedEffect(navController) {
+                        homePresses.drop(1).collect { (_, toTop) ->
+                            val atHome = navController.currentDestination?.route == Screen.Home.route
+                            if (!atHome && !navController.popBackStack(Screen.Home.route, inclusive = false)) return@collect
+                            if (toTop) navigateToDrawerRoute(navController, Screen.Home.route, Screen.Home.route)
                         }
                     }
 
@@ -1136,7 +1140,7 @@ open class MainActivity : ComponentActivity() {
                                 showProfileSelector = profiles.size > 1,
                                 onSwitchProfile = handleSwitchProfile,
                                 onNavigate = { optimisticRoute = it },
-                                onExitApp = handleExitApp,
+                                onExitApp = handleExitApp.takeUnless { isHomeScreen },
                                 navigateToRoute = { target ->
                                     navigateToDrawerRoute(navController, currentRoute, target)
                                 },
@@ -1220,6 +1224,7 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() {
+        stopped = false
         super.onResume()
         if (::jankStats.isInitialized) jankStats.isTrackingEnabled = true
         memberAccessRepository.refreshIfStale()
@@ -1243,15 +1248,8 @@ open class MainActivity : ComponentActivity() {
         setIntent(intent)
         captureDeepLinkIntent(intent)
         captureLaunchIntent(intent)
-        captureProfileRequest(intent, allowPicker = true)
-    }
-
-    private fun captureProfileRequest(intent: Intent?, allowPicker: Boolean) {
-        if (intent?.getBooleanExtra(LauncherAccess.EXTRA_USE_ACTIVE_PROFILE, false) == true) {
-            useActiveProfileRequested.value = true
-        }
-        if (allowPicker && intent?.getBooleanExtra(LauncherAccess.EXTRA_SHOW_PROFILES, false) == true) {
-            showProfilesRequested.value = true
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            homePresses.value = (homePresses.value.first + 1) to !stopped
         }
     }
 
@@ -1314,6 +1312,7 @@ open class MainActivity : ComponentActivity() {
     override fun onStop() {
         externalPlaybackTracker.onExternalPlayerCoveredApp()
         super.onStop()
+        stopped = true
         startupSyncService.stopPeriodicSurfacePulls()
         // App going to background (e.g. user returning to the launcher): reconcile the
         // Continue Watching channel once so Projectivy repaints it with fresh progress.
@@ -1322,10 +1321,12 @@ open class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        PlayerActivities.onDestroy(this)
         PluginRuntimeHooks.onActivityDestroy(this)
     }
 }
+
+/** How long the TV's home screen waits for the account before it shows without it. */
+private const val HOME_AUTH_WAIT_MS = 5_000L
 
 private fun navigateToDrawerRoute(
     navController: NavHostController,

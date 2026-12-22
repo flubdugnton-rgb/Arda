@@ -3,28 +3,21 @@
 **Uma tela inicial para Android TV com o visual do Apple tvOS, integrada ao Nuvio.**
 *An Android TV home screen with the look of Apple tvOS, built around Nuvio.*
 
-Arda tem três apps, todos compilados por este repositório (veja *Releases*):
+Arda é um app só, compilado por este repositório (veja *Releases*): um fork do Nuvio Echo cuja página inicial é também
+a tela inicial da TV, com destaque, Continuar assistindo, coleções, seus apps instalados e catálogos.
+Ele instala ao lado do Nuvio oficial.
 
-| APK | O que é |
-|---|---|
-| **ArdaHome** | A tela inicial (launcher). Já traz dentro o *Arda Home Button*. |
-| **Arda Home Button** | Pequeno serviço de Acessibilidade que faz o botão Home do controle abrir o Arda. O Arda instala ele sozinho. |
-| **ArdaPlayer** | O app de filmes e séries: um fork do Nuvio Echo com o visual do tvOS. Instala ao lado do Nuvio oficial. |
+Dentro dele vem o **Arda Home Button**, um pequeno serviço de Acessibilidade que faz o botão Home do controle abrir o
+Arda. O Android exige que ele seja um app separado; o próprio Arda o instala.
 
-## Status
-
-Fase 1: repositório e compilação automática. A tela inicial ainda é provisória. Plano completo em
-[`docs/superpowers/specs/2026-12-20-arda-design.md`](docs/superpowers/specs/2026-12-20-arda-design.md).
+Plano completo em [`docs/superpowers/specs/2026-12-20-arda-design.md`](docs/superpowers/specs/2026-12-20-arda-design.md).
 
 ## Instalar
 
-1. Baixe `ArdaHome-*.apk` e `ArdaPlayer-*-universal.apk` (ou `arm64-v8a` para Shield / Google TV novos) na página *Releases*.
-2. Instale na TV (app *Downloader*, pen drive ou `adb install`).
-3. Abra o Arda e escolha-o como tela inicial.
-
-> **Fase 1 (versão de teste):** a tela do Arda ainda não tem a lista de apps. **Não ative o *Arda Home Button* na
-> Acessibilidade ainda**: com ele ligado, o botão Home sempre abre essa tela provisória. Para sair, aperte Home duas
-> vezes (apps recentes) ou desligue o serviço em Configurações → Acessibilidade.
+1. Baixe `ArdaPlayer-*-universal.apk` (ou `arm64-v8a` para Shield / Google TV novos) na página *Releases*.
+2. Instale na TV (app *Downloader*, pen drive ou `adb install`). Se tiver o antigo *ArdaHome*, desinstale-o.
+3. Abra o Arda, desça até **Apps** e escolha o último cartão, **Tela inicial Arda**. Instale o *Botão Home* e ative-o
+   na Acessibilidade.
 
 ## Assinatura das versões
 

@@ -5,7 +5,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <queries>
-        <package android:name="app.arda.home" />
+        <package android:name="app.arda.player" />
         <package android:name="com.google.android.apps.tv.dreamx" />
     </queries>
 

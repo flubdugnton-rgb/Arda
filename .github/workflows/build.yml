@@ -30,11 +30,11 @@ jobs:
           base: ${{ github.ref }}
           filters: |
             home: [home/**, scripts/**, .github/workflows/**]
-            player: [player/**, scripts/**, .github/workflows/**]
+            player: [player/**, home/**, scripts/**, .github/workflows/**]
 
-  # Beside the APK build, not before it, so a push gets both answers sooner. A release needs both.
+  # The Home button helper's own tests; the helper itself is built into the app below.
   home-tests:
-    name: Arda Home tests
+    name: Home button tests
     needs: changes
     if: startsWith(github.ref, 'refs/tags/v') || needs.changes.outputs.home == 'true'
     runs-on: ubuntu-latest
@@ -46,51 +46,7 @@ jobs:
         with: { cache-read-only: false }
       - run: bash scripts/test-version-from-tag.sh
       - working-directory: home
-        run: ./gradlew --no-daemon :homebutton:testDebugUnitTest :app:testDebugUnitTest
-
-  home:
-    name: Arda Home + Home Button
-    needs: changes
-    # Tags always build everything; other pushes only build what changed.
-    if: startsWith(github.ref, 'refs/tags/v') || needs.changes.outputs.home == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17" }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { cache-read-only: false }
-      - name: Version from tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: scripts/version-from-tag.sh "$GITHUB_REF_NAME" >> "$GITHUB_ENV"
-      - name: Signing key
-        env: { ARDA_KEYSTORE_B64: "${{ secrets.ARDA_KEYSTORE_B64 }}" }
-        run: |
-          if [ -n "$ARDA_KEYSTORE_B64" ]; then
-            echo "$ARDA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/arda.jks"
-            echo "ARDA_KEYSTORE_FILE=$RUNNER_TEMP/arda.jks" >> "$GITHUB_ENV"
-          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            # A release signed with a throwaway debug key could never be updated in place: refuse it.
-            echo "::error::Releases need the signing key: run scripts/create-signing-key.sh once"; exit 1
-          else
-            echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key (test build only)"
-          fi
-      - name: Build
-        working-directory: home
-        env:
-          ARDA_KEYSTORE_PASSWORD: ${{ secrets.ARDA_KEYSTORE_PASSWORD }}
-          ARDA_KEY_ALIAS: ${{ secrets.ARDA_KEY_ALIAS }}
-          ARDA_KEY_PASSWORD: ${{ secrets.ARDA_KEY_PASSWORD }}
-        run: |
-          ./gradlew --no-daemon :app:assembleRelease
-      - name: Verify APKs
-        run: |
-          scripts/verify-apk.sh home/homebutton/build/outputs/apk/release/homebutton-release.apk app.arda.homebutton "Arda Home Button"
-          scripts/verify-apk.sh home/app/build/outputs/apk/release/app-release.apk app.arda.home Arda assets/homebutton.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: arda-home
-          path: home/app/build/outputs/apk/release/app-release.apk
+        run: ./gradlew --no-daemon :homebutton:testDebugUnitTest
 
   # Beside the APK build: compile errors and failing tests show long before the APKs are done.
   player-tests:
@@ -122,7 +78,7 @@ jobs:
         run: scripts/write-player-props.sh
       - name: Unit tests
         working-directory: player
-        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' --tests 'com.nuvio.tv.core.launcher.*' --tests 'com.nuvio.tv.data.local.OfficialBackendTest'
+        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' --tests 'com.nuvio.tv.core.launcher.*' --tests 'com.nuvio.tv.ui.newlook.home.*' --tests 'com.nuvio.tv.data.local.OfficialBackendTest'
 
   player:
     name: Arda Player
@@ -166,6 +122,17 @@ jobs:
           else
             echo "::warning::ARDA_KEYSTORE_B64 not set: signing with the debug key (test build only)"
           fi
+      - name: Home button helper, bundled inside the app
+        working-directory: home
+        env:
+          ARDA_KEYSTORE_PASSWORD: ${{ secrets.ARDA_KEYSTORE_PASSWORD }}
+          ARDA_KEY_ALIAS: ${{ secrets.ARDA_KEY_ALIAS }}
+          ARDA_KEY_PASSWORD: ${{ secrets.ARDA_KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon :homebutton:assembleRelease
+          ../scripts/verify-apk.sh homebutton/build/outputs/apk/release/homebutton-release.apk app.arda.homebutton "Arda Home Button"
+          mkdir -p ../player/app/src/main/assets
+          cp homebutton/build/outputs/apk/release/homebutton-release.apk ../player/app/src/main/assets/homebutton.apk
       - name: Build
         working-directory: player
         env:
@@ -177,7 +144,7 @@ jobs:
         run: |
           d=player/app/build/outputs/apk/full/release
           ls -la "$d"
-          scripts/verify-apk.sh "$d/app-full-universal-release.apk" app.arda.player "Arda Player"
+          scripts/verify-apk.sh "$d/app-full-universal-release.apk" app.arda.player Arda assets/homebutton.apk
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
           if "$AAPT2" dump xmltree --file AndroidManifest.xml "$d/app-full-universal-release.apk" | grep -E 'authorities.*"com\.nuvio'; then
             echo "FAIL: a provider authority clashes with Nuvio"; exit 1
@@ -193,7 +160,7 @@ jobs:
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [home, home-tests, player, player-tests]
+    needs: [home-tests, player, player-tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -202,7 +169,7 @@ jobs:
         run: |
           t="${GITHUB_REF_NAME}"
           mkdir out
-          mv dist/arda-home/app-release.apk "out/ArdaHome-$t.apk"
+          # The app's own updater looks for this name.
           for abi in universal arm64-v8a armeabi-v7a; do
             mv "dist/arda-player/app-full-$abi-release.apk" "out/ArdaPlayer-$t-$abi.apk"
           done

@@ -36,7 +36,10 @@ data class NewLookDimens(
      * the sidebar ([withGrandWidth]); this default is the 960 dp screen with the sidebar.
      */
     val grandWidth: Dp = 830.dp,
-    val grandHeight: Dp = 430.dp
+    val grandHeight: Dp = 430.dp,
+    /** App tiles, at the shape of a TV banner. */
+    val appWidth: Dp = 160.dp,
+    val appHeight: Dp = 90.dp
 ) {
     /** The same sizes with grand cards as wide as the hero window on a [screenWidth] screen from [contentStart]. */
     fun withGrandWidth(screenWidth: Dp, contentStart: Dp): NewLookDimens =
@@ -137,6 +140,8 @@ internal object NewLookLayout {
     val RowsTop = 462.dp
     /** The edge-to-edge hero: the whole screen tall, its bottom fading out under the first row. */
     val EdgeHeroHeight = 540.dp
+    /** Under the edge-to-edge hero the first row (Continue Watching) shows whole when the TV turns on. */
+    val RowsTopEdge = 317.dp
     /** Its text and pills end this far above the first row. */
     val EdgeHeroTextAboveRows = 26.dp
 }

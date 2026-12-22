@@ -405,6 +405,7 @@ internal fun buildCarouselRowLookups(carouselRows: List<HeroCarouselRow>): Carou
                 is ModernPayload.ContinueWatching -> {
                     itemIdentities += "cw:${payload.item.hashCode()}"
                 }
+                is ModernPayload.App -> itemIdentities += "app:${payload.pkg}"
             }
         }
         activeItemKeysByRow[row.key] = itemKeys

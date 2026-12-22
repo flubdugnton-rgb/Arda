@@ -34,7 +34,9 @@ internal enum class RowKind {
      * Hero-sized cards, each its own window like the hero's (logo, details, Watch Now / More Info), glowing in the
      * focused title's colours; the focused card plays its trailer, then focus moves to the next card.
      */
-    GRAND
+    GRAND,
+    /** The TV's installed apps. */
+    APPS
 }
 
 @Immutable
@@ -72,6 +74,7 @@ internal data class NewLookRow(
             PosterShape.SQUARE -> d.posterHeight * 0.8f
         }
         RowKind.GRAND -> d.grandWidth
+        RowKind.APPS -> d.appWidth
     }
 
     fun cardHeight(d: NewLookDimens): Dp = when (kind) {
@@ -84,12 +87,13 @@ internal data class NewLookRow(
             PosterShape.SQUARE -> d.posterHeight * 0.8f
         }
         RowKind.GRAND -> d.grandHeight
+        RowKind.APPS -> d.appHeight
     }
 
     fun metaHeight(d: NewLookDimens): Dp = when (kind) {
         // Grand cards carry their details inside, as the hero does.
         RowKind.WIDE, RowKind.GRAND -> Dp(0f)
-        RowKind.POSTER, RowKind.COLLECTION -> d.posterMeta
+        RowKind.POSTER, RowKind.COLLECTION, RowKind.APPS -> d.posterMeta
         RowKind.HIGHLIGHT -> if (collection) d.posterMeta else d.highlightMeta
     }
 

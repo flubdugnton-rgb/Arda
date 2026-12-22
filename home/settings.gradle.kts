@@ -17,5 +17,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "ArdaHome"
-include(":app")
 include(":homebutton")

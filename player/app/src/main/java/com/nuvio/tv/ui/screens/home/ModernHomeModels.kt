@@ -80,6 +80,8 @@ sealed class ModernPayload {
         val titleLogoUrl: String?,
         val coverEmoji: String? = null
     ) : ModernPayload()
+    /** An app installed on the TV. */
+    data class App(val pkg: String) : ModernPayload()
 }
 
 @Immutable

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_apps">Apps</string>
+    <string name="launcher_setup">Tela inicial Arda</string>
+    <string name="launcher_setup_body">Faça o botão Home do controle abrir o Arda.</string>
+    <string name="launcher_home_button">Botão Home abre o Arda</string>
+    <string name="launcher_default_home">Tela inicial padrão</string>
+    <string name="launcher_tv_settings">Configurações da TV</string>
+    <string name="launcher_helper_install">Instalar</string>
+    <string name="launcher_helper_update">Atualizar</string>
+    <string name="launcher_helper_turn_on">Ativar</string>
+    <string name="launcher_helper_on">Ativado</string>
+    <string name="launcher_open_failed">Não foi possível abrir</string>
+</resources>

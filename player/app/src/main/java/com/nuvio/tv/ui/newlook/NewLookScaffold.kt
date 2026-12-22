@@ -190,7 +190,8 @@ internal fun NewLookScaffold(
     showProfileSelector: Boolean,
     onSwitchProfile: () -> Unit,
     onNavigate: (String) -> Unit,
-    onExitApp: () -> Unit,
+    /** Null when the app is the TV's home screen: there is nothing to leave to. */
+    onExitApp: (() -> Unit)?,
     navigateToRoute: (String) -> Unit,
     drawerIcon: @Composable (item: DrawerItem, tint: Color, modifier: Modifier) -> Unit
 ) {
@@ -254,7 +255,11 @@ internal fun NewLookScaffold(
     BackHandler(enabled = showMenu && !focusState.any) { openMenu() }
     BackHandler(enabled = showMenu && focusState.any) {
         if (longPressBackHeld.value) return@BackHandler
-        onExitApp()
+        when {
+            onExitApp != null -> onExitApp()
+            onHome -> closeMenu()
+            else -> click(Screen.Home.route)
+        }
     }
 
     val topBar: @Composable (() -> Unit, Modifier) -> Unit = { onDown, modifier ->

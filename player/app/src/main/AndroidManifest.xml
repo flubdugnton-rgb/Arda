@@ -11,6 +11,8 @@
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The apps row lists every app on the TV. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" />
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -61,11 +63,28 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Profiles for Arda Home. Exported, but the provider itself refuses every other app. -->
-        <provider
-            android:name=".core.launcher.LauncherProvider"
-            android:authorities="${applicationId}.launcher"
-            android:exported="true" />
+        <!-- The TV's home screen. Its own entry (see ArdaHome), in a task of its own. -->
+        <activity
+            android:name=".launcher.ArdaHome"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.home"
+            android:theme="@style/Theme.MyApplication.Launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".launcher.HomeSetupActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MyApplication" />
+        <receiver
+            android:name=".core.launcher.HomeButtonHelper$ResultReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".core.sync.androidtv.TvChannelBootReceiver"

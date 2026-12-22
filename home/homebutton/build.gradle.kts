@@ -11,9 +11,9 @@ android {
         applicationId = "app.arda.homebutton"
         minSdk = 26
         targetSdk = 35
-        // Arda Home reinstalls the helper only when the bundled one is newer: raise this only when the helper changes.
-        versionCode = 1
-        versionName = "1"
+        // Arda reinstalls the helper only when the bundled one is newer: raise this only when the helper changes.
+        versionCode = 2
+        versionName = "2"
     }
 
     signingConfigs {

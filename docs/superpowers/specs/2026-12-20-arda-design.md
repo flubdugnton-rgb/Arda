@@ -43,7 +43,14 @@ must keep working: Arda is a new tvOS-style face on top of existing, proven code
 
 ## Approaches considered
 
-- **A — Two apps in one repo (chosen by the user).** Arda Home (launcher) + Arda Player
+> **Changed on 2026-12-21, after the user tried phase 3 on the TV: now B, one app.** A separate launcher felt empty
+> next to Nuvio's own home, so that home *is* the launcher (`player/`, `launcher/ArdaHome.kt`). Page order set by the
+> user: hero with Continue Watching right under it, collections, installed apps, then every other row. `home/` keeps
+> only the Home button helper, which Android requires to be a separate app; it is bundled in and installed from the
+> app. Where the sections below describe Arda Home as its own app, read them as features of this one.
+> The two-app version stays on branch `fase3-nuvio`.
+
+- **A — Two apps in one repo (first choice).** Arda Home (launcher) + Arda Player
   (Nuvio fork) talking through a content provider and Android TV Watch Next, like beacon.
   Most reuse; Player can keep rebasing on upstream Nuvio/Echo.
 - B — One merged APK. Seamless, but a huge merge and hard to follow upstream Nuvio.

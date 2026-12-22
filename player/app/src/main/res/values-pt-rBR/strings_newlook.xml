@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_row_trending_week">Em alta nesta semana</string>
+    <string name="home_row_because_you_watched">Porque você assistiu - %s</string>
+    <string name="home_row_because_you_watched_setting">Porque você assistiu</string>
+    <string name="home_row_for_you">Para você</string>
+    <string name="home_row_top_movies_today">Top 20 filmes de hoje</string>
+    <string name="home_row_top_shows_today">Top 20 séries de hoje</string>
+    <string name="home_watch_now">Assistir</string>
+    <string name="home_more_info">Mais detalhes</string>
+    <string name="home_animated_chip">Animado</string>
+    <string name="home_type_show">Série</string>
+    <string name="home_type_movie">Filme</string>
+    <string name="home_collection">Coleção</string>
+    <string name="home_tag_award_winner">Premiado</string>
+    <string name="home_tag_airing_now">Em exibição</string>
+    <string name="home_tag_new_episodes">Episódios novos</string>
+    <string name="home_tag_new_release">Lançamento</string>
+    <string name="home_tag_coming_soon">Temporada %d em breve</string>
+    <string name="home_tag_top_10">Top 10 de hoje</string>
+    <string name="home_tag_trending">Em alta</string>
+    <string name="home_tag_popular">Popular</string>
+    <string name="home_tag_highly_rated">Bem avaliado</string>
+    <string name="player_btn_audio_quality">Áudio e qualidade</string>
+    <string name="player_btn_play">Reproduzir</string>
+    <string name="player_btn_pause">Pausar</string>
+    <string name="player_btn_next_episode">Próximo episódio</string>
+    <string name="player_btn_subtitles">Legendas</string>
+    <string name="player_btn_episodes">Episódios</string>
+    <string name="player_btn_more">Mais</string>
+    <string name="player_btn_less">Menos</string>
+    <string name="player_btn_sources">Fontes</string>
+    <string name="player_btn_switch_player">Trocar player</string>
+    <string name="player_btn_speed">Velocidade</string>
+    <string name="player_btn_aspect">Proporção da tela</string>
+    <string name="player_btn_external">Player externo</string>
+    <string name="player_section_audio">Áudio</string>
+    <string name="player_section_quality">Qualidade</string>
+    <string name="notif_update_title">Atualização disponível</string>
+    <string name="notif_new_episode_title">Episódio novo hoje</string>
+</resources>
