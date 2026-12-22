@@ -629,6 +629,7 @@ class NewLookPreviewTest {
                         menuOnTop = menuOnTop,
                         hideMenu = hideMenu,
                         contentInset = inset,
+                        topInset = 0.dp,
                         rootRoutes = setOf(Screen.Home.route),
                         menuFocusedState = state,
                         focusTopBarAction = { runCatching { itemFocus.getValue(Screen.Home.route).requestFocus() } },

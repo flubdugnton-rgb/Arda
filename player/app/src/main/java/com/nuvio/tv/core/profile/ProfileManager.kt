@@ -51,6 +51,9 @@ class ProfileManager @Inject constructor(
     val startupSplashEnabled: StateFlow<Boolean> = profileDataStore.startupSplashEnabled
         .stateIn(scope, SharingStarted.Eagerly, true)
 
+    /** [startupSplashEnabled] as saved, waiting for it to be read. */
+    suspend fun savedStartupSplashEnabled(): Boolean = profileDataStore.startupSplashEnabled.first()
+
     val profiles: StateFlow<List<UserProfile>> = profileDataStore.profilesList
         .stateIn(scope, SharingStarted.Eagerly, listOf(
             UserProfile(id = 1, name = context.getString(R.string.profile_default_name, 1), avatarColorHex = "#1E88E5")

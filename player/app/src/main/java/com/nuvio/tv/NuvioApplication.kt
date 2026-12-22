@@ -84,6 +84,12 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         // Before anything else: the TMDB and Gemini keys are read synchronously from here on.
         com.nuvio.tv.core.apikeys.ApiKeys.init(this)
+        // Load locale synchronously so it's available before Activity.attachBaseContext, and before the settings
+        // super.onCreate injects, whose metadata language follows it.
+        // SharedPreferences reads are fast (cached in memory after first access).
+        val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
+            .getString("locale_tag", null)
+        LocaleCache.localeTag = tag ?: ""
         super.onCreate()
         SentryInitializer.start(this, sentrySettingsDataStore)
         PluginRuntimeHooks.onApplicationCreate(this)
@@ -94,11 +100,6 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
             kotlinx.coroutines.delay(3_000)
             streamPrefetcher.get().warmUpAddonHosts()
         }
-        // Load locale synchronously so it's available before Activity.attachBaseContext.
-        // SharedPreferences reads are fast (cached in memory after first access).
-        val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
-            .getString("locale_tag", null)
-        LocaleCache.localeTag = tag ?: ""
     }
 
     override fun newImageLoader(context: android.content.Context): ImageLoader {

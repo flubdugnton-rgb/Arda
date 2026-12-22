@@ -1008,6 +1008,7 @@ internal fun NewLookHomeContent(
                         }
                         Key.DirectionUp -> {
                             if (index > 0) focusRow(index - 1) else if (slides.isNotEmpty()) focusHero(heroButton)
+                            else if (menuOnTop) chrome?.focusTopBar()
                             true
                         }
                         Key.DirectionRight -> row != null && col >= row.items.lastIndex
@@ -1087,7 +1088,10 @@ internal fun NewLookHomeContent(
                         },
                         onMoreInfo = { heroItem?.let { onNavigateToDetail(it.id, it.apiType, "") } },
                         topBar = if (menuOnTop && chrome != null) {
-                            { modifier -> chrome.TopBar(onDown = { focusHero(heroButton) }, modifier = modifier) }
+                            { modifier -> chrome.TopBar(
+                                onDown = { if (slides.isNotEmpty()) focusHero(heroButton) else if (rows.isNotEmpty()) focusRow(0) },
+                                modifier = modifier
+                            ) }
                         } else null,
                         topBarVisible = !hideMenu || chrome?.topBarFocused == true,
                         edgeToEdge = settings.heroEdgeToEdge

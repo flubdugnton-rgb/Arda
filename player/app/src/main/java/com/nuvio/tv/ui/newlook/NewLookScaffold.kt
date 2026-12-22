@@ -93,6 +93,8 @@ class NewLookChrome internal constructor(
     val hideMenu: Boolean,
     /** Start padding root screens get (see [RootScreenInset]); Home draws across it. */
     val contentInset: Dp,
+    /** With the menu on top and showing: the bar's room above every menu screen but Home, whose page holds the bar. */
+    val topInset: Dp,
     /** The screens the menu shows on, which get [contentInset]. */
     val rootRoutes: Set<String>,
     private val menuFocusedState: State,
@@ -135,23 +137,30 @@ val LocalNewLookChrome = staticCompositionLocalOf<NewLookChrome?> { null }
 @Composable
 internal fun RootScreenInset(route: String, content: @Composable () -> Unit) {
     val chrome = LocalNewLookChrome.current
-    val inset = if (chrome != null && route in chrome.rootRoutes) chrome.contentInset else 0.dp
-    Box(modifier = Modifier.fillMaxSize().padding(start = inset)) { content() }
+    val onMenuScreen = chrome != null && route in chrome.rootRoutes
+    val inset = if (onMenuScreen) chrome!!.contentInset else 0.dp
+    val top = if (onMenuScreen && route != Screen.Home.route) chrome!!.topInset else 0.dp
+    Box(modifier = Modifier.fillMaxSize().padding(start = inset, top = top)) { content() }
 }
 
 /**
- * Stretches a root screen's background left across the column the scaffold leaves for the sidebar, as Home does, so
- * the sidebar sits on the page's own colours rather than a strip of the app background.
+ * Stretches a root screen's background left across the column the scaffold leaves for the sidebar (and up, behind a
+ * menu on top), as Home does, so the menu sits on the page's own colours rather than a strip of the app background.
  */
 @Composable
 internal fun Modifier.underSidebar(): Modifier {
     val inset = LocalNewLookChrome.current?.contentInset ?: 0.dp
-    if (inset <= 0.dp) return this
+    val top = LocalNewLookChrome.current?.topInset ?: 0.dp
+    if (inset <= 0.dp && top <= 0.dp) return this
     return layout { measurable, constraints ->
         val extra = inset.roundToPx()
         val width = constraints.maxWidth + extra
-        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-extra, 0) }
+        val above = top.roundToPx()
+        val height = constraints.maxHeight + above
+        val placeable = measurable.measure(
+            constraints.copy(minWidth = width, maxWidth = width, minHeight = height, maxHeight = height)
+        )
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-extra, -above) }
     }
 }
 
@@ -166,6 +175,8 @@ internal val AvatarX = 30.dp
 internal val AvatarY = 12.dp
 private val BarHeight = 36.dp
 private val BarTop = 12.dp
+/** The bar's room above a menu screen, which has a margin of its own under it. */
+private val BarRoom = 40.dp
 
 /**
  * The new look's navigation: a liquid-glass pill of icons on the left (or a glass tab bar on top), the profile
@@ -205,7 +216,7 @@ internal fun NewLookScaffold(
     val avatarFocus = remember { FocusRequester() }
     val focusState = remember { NewLookChrome.State() }
     var focusedIndex by remember { mutableIntStateOf(-1) }
-    // Non-Home screens with the menu on top: the bar is an overlay that shows only while it has focus.
+    // Non-Home screens with the menu on top: the bar is an overlay. A hidden menu's shows only while it has focus.
     var overlayBarShown by remember { mutableStateOf(false) }
     val avatarNotify = remember { AvatarNotifyState() }
 
@@ -232,6 +243,8 @@ internal fun NewLookScaffold(
     fun closeMenu() {
         overlayBarShown = false
         runCatching { contentFocusRequester.requestFocus() }
+        // Settings, Library and Calendar have no place of their own to return to: the nearest thing past the menu.
+        if (focusState.any) focusManager.moveFocus(if (menuOnTop) FocusDirection.Down else FocusDirection.Right)
     }
 
     fun click(route: String) {
@@ -289,6 +302,7 @@ internal fun NewLookScaffold(
             menuOnTop = menuOnTop,
             hideMenu = hideMenu,
             contentInset = sidebarInset,
+            topInset = if (menuOnTop && !hideMenu) BarRoom else 0.dp,
             rootRoutes = rootRoutes,
             menuFocusedState = focusState,
             focusTopBarAction = { latestOpenMenu() },
@@ -348,6 +362,13 @@ internal fun NewLookScaffold(
                     false
                 }
                 .onKeyEvent { event ->
+                    // Up from a screen's top moves into the bar on top (Home's page has its own way there).
+                    if (menuOnTop && showMenu && !onHome && !focusState.any && event.type == KeyEventType.KeyDown &&
+                        event.key.forLayout(rtl) == Key.DirectionUp
+                    ) {
+                        if (!focusManager.moveFocus(FocusDirection.Up) && event.nativeKeyEvent.repeatCount == 0) openMenu()
+                        return@onKeyEvent true
+                    }
                     // Left from a screen's left edge moves into the sidebar.
                     if (!menuOnTop && showMenu && !focusState.any && event.type == KeyEventType.KeyDown &&
                         event.key.forLayout(rtl) == Key.DirectionLeft
@@ -436,18 +457,20 @@ internal fun NewLookScaffold(
             }
         }
 
-        if (showMenu && menuOnTop && !onHome && overlayBarShown) {
-            // The bar over a non-Home screen, with a scrim from the top.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0xE0060606), Color.Transparent)))
-            )
+        if (showMenu && menuOnTop && !onHome && (overlayBarShown || !hideMenu)) {
+            // The bar over a non-Home screen; a hidden menu's drops in over the page, with a scrim from the top.
+            if (hideMenu) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(120.dp)
+                        .background(Brush.verticalGradient(listOf(Color(0xE0060606), Color.Transparent)))
+                )
+            }
             Box(modifier = Modifier.fillMaxWidth().padding(top = BarTop), contentAlignment = Alignment.TopCenter) {
                 topBar({ closeMenu() }, Modifier)
             }
-            LaunchedEffect(Unit) { openMenu() }
+            LaunchedEffect(overlayBarShown) { if (overlayBarShown) openMenu() }
         }
 
         // Voice search's light, across the whole screen and over the sidebar, as the launcher's is: inside the screens'

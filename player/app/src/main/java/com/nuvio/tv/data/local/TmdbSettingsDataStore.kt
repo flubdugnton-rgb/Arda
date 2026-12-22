@@ -65,16 +65,21 @@ class TmdbSettingsDataStore @Inject constructor(
     private val useMoreLikeThisKey = booleanPreferencesKey("tmdb_use_more_like_this")
     private val useCollectionsKey = booleanPreferencesKey("tmdb_use_collections")
 
+    /** The settings nobody has changed, which also stand in until the saved ones are read. */
+    private fun untouched() = ApiKeys.tmdb.isNotBlank().let { hasKey ->
+        TmdbSettings(enabled = hasKey, modernHomeEnabled = hasKey, language = defaultTmdbLanguage(appLanguageTag()))
+    }
+
     val settings: StateFlow<TmdbSettings> = profileManager.activeProfileId.flatMapLatest { pid ->
         // Until it's switched by hand, TMDB is on whenever there's a key: it's what brings titles and synopses in the
         // person's language, as catalogs come in English.
         factory.get(pid, FEATURE).data.combine(ApiKeys.changes) { prefs, _ ->
-            val hasKey = ApiKeys.tmdb.isNotBlank()
+            val base = untouched()
             TmdbSettings(
-                enabled = prefs[enabledKey] ?: hasKey,
-                modernHomeEnabled = prefs[modernHomeEnabledKey] ?: hasKey,
+                enabled = prefs[enabledKey] ?: base.enabled,
+                modernHomeEnabled = prefs[modernHomeEnabledKey] ?: base.modernHomeEnabled,
                 enrichContinueWatching = prefs[enrichContinueWatchingKey] ?: true,
-                language = prefs[languageKey] ?: defaultTmdbLanguage(appLanguageTag()),
+                language = prefs[languageKey] ?: base.language,
                 useArtwork = prefs[useArtworkKey] ?: true,
                 useBasicInfo = prefs[useBasicInfoKey] ?: true,
                 useDetails = prefs[useDetailsKey] ?: true,
@@ -87,7 +92,7 @@ class TmdbSettingsDataStore @Inject constructor(
                 useCollections = prefs[useCollectionsKey] ?: true
             )
         }
-    }.stateIn(scope, SharingStarted.Eagerly, TmdbSettings())
+    }.stateIn(scope, SharingStarted.Eagerly, untouched())
 
     suspend fun setEnabled(enabled: Boolean) {
         store().edit { it[enabledKey] = enabled }
