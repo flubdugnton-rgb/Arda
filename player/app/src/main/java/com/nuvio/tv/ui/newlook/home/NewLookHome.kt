@@ -2,6 +2,8 @@
 
 package com.nuvio.tv.ui.newlook.home
 
+import com.nuvio.tv.ui.util.localizedCatalogName
+import com.nuvio.tv.ui.util.localizedGenreLabel
 import com.nuvio.tv.ui.newlook.forLayout
 import com.nuvio.tv.ui.newlook.isRtlLayout
 import androidx.activity.compose.BackHandler
@@ -529,15 +531,16 @@ internal fun NewLookHomeContent(
                 val isSeries = item.type == ContentType.SERIES || item.apiType.equals("series", true)
                 HeroSlide(
                     key = item.id,
-                    title = item.name,
+                    title = d?.pick(item.name, d.title) ?: item.name,
                     backdrop = item.backdropUrl ?: d?.backdrop,
-                    logo = item.logo ?: d?.logo,
+                    logo = if (d != null) d.pick(item.logo, d.logo) else item.logo,
                     typeLabel = if (isSeries) showLabel else movieLabel,
-                    genre = item.genres.firstOrNull() ?: d?.genres?.firstOrNull(),
+                    genre = (if (d != null) d.pick(item.genres.firstOrNull(), d.genres.firstOrNull()) else item.genres.firstOrNull())
+                        ?.let { localizedGenreLabel(context, it) },
                     year = yearOf(item.releaseInfo) ?: yearOf(item.released) ?: yearOf(d?.year),
                     rating = item.imdbRating?.let { String.format(java.util.Locale.US, "%.1f", it) },
                     ratingIsImdb = item.id.startsWith("tt") || item.imdbId != null,
-                    description = item.description ?: d?.overview,
+                    description = if (d != null) d.pick(item.description, d.overview) else item.description,
                     tag = d?.tag,
                     tagSeason = d?.tagSeason
                 )
@@ -1454,7 +1457,7 @@ private fun HeroBlock(
                 topBar(Modifier)
             }
         }
-        if (!underBar) HomeClock(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 40.dp))
+        HomeClock(Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 40.dp))
     }
 }
 
@@ -1503,7 +1506,7 @@ private fun NewLookRowView(
         // moving between rows doesn't recompose both titles for every frame of the fade.
         val titleAlpha = animateFloatAsState(if (rowActive) 1f else 0.72f, tween(200), label = "rowTitle")
         Text(
-            text = row.title,
+            text = localizedCatalogName(LocalContext.current, row.title),
             color = Color.White,
             fontSize = 17.sp,
             fontWeight = FontWeight.Medium,
@@ -1637,9 +1640,10 @@ private fun RowCard(
     modifier: Modifier,
     open: Boolean
 ) {
+    val context = LocalContext.current
     val preview = item.heroPreview
     val backdrop = preview.backdrop ?: details?.backdrop ?: item.imageUrl
-    val logo = preview.logo ?: details?.logo
+    val logo = if (details != null) details.pick(preview.logo, details.logo) else preview.logo
     when {
         row.onlyPlaceholders -> SkeletonCard(row.cardWidth(dims), row.cardHeight(dims), onFocusChanged, modifier)
         row.kind == RowKind.GRAND -> {
@@ -1654,11 +1658,14 @@ private fun RowCard(
                     backdrop = backdrop,
                     logo = logo,
                     typeLabel = typeLabel,
-                    genre = preview.genres.firstOrNull() ?: meta?.genres?.firstOrNull() ?: details?.genres?.firstOrNull(),
+                    genre = (preview.genres.firstOrNull() ?: meta?.genres?.firstOrNull())
+                        .let { own -> if (details != null) details.pick(own, details.genres.firstOrNull()) else own }
+                        ?.let { localizedGenreLabel(context, it) },
                     year = yearOf(preview.yearText) ?: yearOf(meta?.releaseInfo) ?: yearOf(details?.year),
                     rating = preview.imdbText ?: meta?.imdbRating?.let { String.format(java.util.Locale.US, "%.1f", it) },
                     ratingIsImdb = meta?.id?.startsWith("tt") == true || meta?.imdbId != null,
-                    description = preview.description ?: meta?.description ?: details?.overview,
+                    description = (preview.description ?: meta?.description)
+                        .let { own -> if (details != null) details.pick(own, details.overview) else own },
                     tag = details?.tag,
                     tagSeason = details?.tagSeason
                 )
@@ -1681,10 +1688,24 @@ private fun RowCard(
         row.kind == RowKind.WIDE -> {
             val payload = item.payload as? ModernPayload.ContinueWatching
             val cw = payload?.item
-            val image = when (cw) {
-                is ContinueWatchingItem.InProgress -> cw.episodeThumbnail ?: cw.progress.backdrop ?: cw.progress.poster
-                is ContinueWatchingItem.NextUp -> cw.info.thumbnail ?: cw.info.backdrop ?: cw.info.poster
-                null -> item.imageUrl
+            val contentId = when (cw) {
+                is ContinueWatchingItem.InProgress -> cw.progress.contentId
+                is ContinueWatchingItem.NextUp -> cw.info.contentId
+                null -> null
+            }
+            val images = remember(cw, item.imageUrl) {
+                when (cw) {
+                    is ContinueWatchingItem.InProgress ->
+                        listOf(cw.episodeThumbnail, cw.progress.backdrop, TitleArt.backdrop(contentId), cw.progress.poster)
+                    is ContinueWatchingItem.NextUp ->
+                        listOf(cw.info.thumbnail, cw.info.backdrop, TitleArt.backdrop(contentId), cw.info.poster)
+                    null -> listOf(item.imageUrl)
+                }.mapNotNull { it?.takeIf(String::isNotBlank) }.distinct()
+            }
+            val ownLogo = when (cw) {
+                is ContinueWatchingItem.InProgress -> cw.progress.logo
+                is ContinueWatchingItem.NextUp -> cw.info.logo
+                null -> logo
             }
             // In progress: the episode (no time left; the bar along the bottom shows how far in). Next up: its
             // label ("New episode"...).
@@ -1694,7 +1715,9 @@ private fun RowCard(
                 null -> null
             }
             ContinueWatchingCard(
-                image = image,
+                images = images,
+                logo = ownLogo,
+                otherLogo = TitleArt.logo(contentId),
                 title = item.title,
                 episode = episode,
                 progress = (cw as? ContinueWatchingItem.InProgress)?.progress?.progressPercentage,
@@ -1809,7 +1832,7 @@ private fun RowMeta(row: NewLookRow, item: ModernCarouselItem, details: NewLookD
         val folder = item.payload as? ModernPayload.CollectionFolder
         val animated = folder != null && (!folder.heroVideoUrl.isNullOrBlank() || (folder.focusGifEnabled && !folder.focusGifUrl.isNullOrBlank()))
         DetailsLine(
-            type = stringResource(R.string.home_collection),
+            type = localizedCatalogName(LocalContext.current, item.title).ifBlank { stringResource(R.string.home_collection) },
             genres = listOfNotNull(folder?.collectionTitle?.takeIf { it != item.title }),
             year = if (animated) stringResource(R.string.home_animated_chip) else null,
             runtime = null,
@@ -1820,7 +1843,9 @@ private fun RowMeta(row: NewLookRow, item: ModernCarouselItem, details: NewLookD
     }
     val meta = item.metaPreview
     val isSeries = preview.isSeries
-    val genres = preview.genres.list.ifEmpty { details?.genres.orEmpty() }
+    val own = preview.genres.list.takeIf { it.isNotEmpty() }
+    val genres = (if (details != null) details.pick(own, details.genres.takeIf { it.isNotEmpty() }) else own).orEmpty()
+        .map { localizedGenreLabel(it) }
     val rating = preview.imdbText ?: details?.rating?.takeIf { it > 0 }?.let { String.format(java.util.Locale.US, "%.1f", it) }
     val ratingIsImdb = preview.imdbText != null && (meta?.id?.startsWith("tt") == true || meta?.imdbId != null)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp * dims.posterScale)) {
@@ -1833,7 +1858,7 @@ private fun RowMeta(row: NewLookRow, item: ModernCarouselItem, details: NewLookD
             ratingIsImdb = ratingIsImdb
         )
         if (row.kind == RowKind.HIGHLIGHT) {
-            val synopsis = preview.description ?: details?.overview
+            val synopsis = if (details != null) details.pick(preview.description, details.overview) else preview.description
             if (!synopsis.isNullOrBlank()) {
                 Text(
                     text = synopsis,

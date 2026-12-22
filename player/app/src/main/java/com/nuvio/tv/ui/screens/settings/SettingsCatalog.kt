@@ -17,6 +17,7 @@ internal enum class SettingsCategory(val group: SettingsRailGroup) {
     PLAYBACK(SettingsRailGroup.WATCH),
     INTEGRATION(SettingsRailGroup.SERVICES),
     TRACKING(SettingsRailGroup.SERVICES),
+    LAUNCHER(SettingsRailGroup.SYSTEM),
     ADVANCED(SettingsRailGroup.SYSTEM),
     ABOUT(SettingsRailGroup.SYSTEM),
     DEBUG(SettingsRailGroup.SYSTEM),

@@ -3,6 +3,8 @@ package com.nuvio.tv.data.local
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.nuvio.tv.LocaleCache
+import com.nuvio.tv.core.apikeys.ApiKeys
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.domain.model.TmdbSettings
 import kotlinx.coroutines.CoroutineScope
@@ -11,11 +13,27 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** The app's language when one is picked, else the TV's. */
+private fun appLanguageTag(): String =
+    LocaleCache.localeTag.takeIf { it.isNotBlank() && it != LocaleCache.UNSET } ?: Locale.getDefault().toLanguageTag()
+
+/** TMDB's language for an app language [tag]: Portuguese keeps its country, as the two are translated apart. */
+internal fun defaultTmdbLanguage(tag: String): String {
+    val locale = Locale.forLanguageTag(tag.replace('_', '-'))
+    return when (locale.language) {
+        "" -> "en"
+        "pt" -> if (locale.country == "PT") "pt-PT" else "pt-BR"
+        "es" -> if (tag.contains("419")) "es-419" else "es"
+        else -> locale.language
+    }
+}
 
 @Singleton
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -48,12 +66,15 @@ class TmdbSettingsDataStore @Inject constructor(
     private val useCollectionsKey = booleanPreferencesKey("tmdb_use_collections")
 
     val settings: StateFlow<TmdbSettings> = profileManager.activeProfileId.flatMapLatest { pid ->
-        factory.get(pid, FEATURE).data.map { prefs ->
+        // Until it's switched by hand, TMDB is on whenever there's a key: it's what brings titles and synopses in the
+        // person's language, as catalogs come in English.
+        factory.get(pid, FEATURE).data.combine(ApiKeys.changes) { prefs, _ ->
+            val hasKey = ApiKeys.tmdb.isNotBlank()
             TmdbSettings(
-                enabled = prefs[enabledKey] ?: false,
-                modernHomeEnabled = prefs[modernHomeEnabledKey] ?: false,
+                enabled = prefs[enabledKey] ?: hasKey,
+                modernHomeEnabled = prefs[modernHomeEnabledKey] ?: hasKey,
                 enrichContinueWatching = prefs[enrichContinueWatchingKey] ?: true,
-                language = prefs[languageKey] ?: "en",
+                language = prefs[languageKey] ?: defaultTmdbLanguage(appLanguageTag()),
                 useArtwork = prefs[useArtworkKey] ?: true,
                 useBasicInfo = prefs[useBasicInfoKey] ?: true,
                 useDetails = prefs[useDetailsKey] ?: true,

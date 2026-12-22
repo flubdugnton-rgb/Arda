@@ -78,8 +78,8 @@ data class BetaPerformanceSettings(
     val trailerQuality: Int = TRAILER_QUALITY_AUTO,
     /** Player shows only play, next episode, subtitles, audio and quality; the rest sit behind the arrow. */
     val minimalPlayer: Boolean = true,
-    /** Play the short logo intro while a stream loads; playback waits for it to finish. */
-    val playbackIntro: Boolean = true,
+    /** Play the short logo intro while a stream loads; off: it greets the TV's start instead (StartupIntro). */
+    val playbackIntro: Boolean = false,
     /** How long the intro runs, in seconds: one of [INTRO_LENGTHS]. */
     val introLengthSeconds: Int = 5,
     /** While scrubbing, show a picture of the spot above the progress bar (MKV and MP4 streams). */
@@ -123,7 +123,7 @@ data class BetaPerformanceSettings(
     /** New look: the menu stays out of sight until it's selected (Left from a row, or Up for the top bar). */
     val hideMenuUntilSelected: Boolean = false,
     /** New look: the menu is a glass tab bar at the top instead of the sidebar. */
-    val menuOnTop: Boolean = false,
+    val menuOnTop: Boolean = true,
     /** New look: how opaque the menu's glass is, 0 (clear, as it was) to 2 (frosted), or 3 (blurred live): one of [MENU_GLASS_LEVELS]. */
     val menuGlass: Int = 0,
     /** New look: how notifications come in. */

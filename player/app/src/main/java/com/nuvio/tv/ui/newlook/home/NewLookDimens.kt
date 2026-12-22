@@ -53,8 +53,8 @@ data class NewLookDimens(
 
     companion object {
         private val Medium = NewLookDimens(
-            cwWidth = 317.dp,
-            cwHeight = 178.dp,
+            cwWidth = 214.dp,
+            cwHeight = 120.dp,
             posterWidth = 132.dp,
             posterHeight = 198.dp,
             posterOpenWidth = 352.dp,
@@ -141,7 +141,7 @@ internal object NewLookLayout {
     /** The edge-to-edge hero: the whole screen tall, its bottom fading out under the first row. */
     val EdgeHeroHeight = 540.dp
     /** Under the edge-to-edge hero the first row (Continue Watching) shows whole when the TV turns on. */
-    val RowsTopEdge = 317.dp
+    val RowsTopEdge = 374.dp
     /** Its text and pills end this far above the first row. */
     val EdgeHeroTextAboveRows = 26.dp
 }

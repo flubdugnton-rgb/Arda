@@ -64,7 +64,7 @@ class NewLookScrollTest {
     @Test
     fun `posters and highlights scale with poster width while grand dimensions stay separate`() {
         val standard = NewLookDimens.of()
-        assertEquals(317.dp, standard.cwWidth)
+        assertEquals(214.dp, standard.cwWidth)
         assertEquals(132.dp, standard.posterWidth)
         assertEquals(352f, standard.posterOpenWidth.value, 0.5f)
         listOf(104, 112, 120, 126, 134, 140).forEach { width ->
@@ -93,6 +93,13 @@ class NewLookScrollTest {
         assertEquals((d.rankPad + d.highlightWidth).value, row.cardWidth(d).value, 0.01f)
         val wide = NewLookRow("cw", "t", RowKind.WIDE, emptyList())
         assertEquals((d.rowHead + d.cwHeight + d.rowSpace).value, wide.height(d).value, 0.01f)
+    }
+
+    @Test
+    fun `continue watching shows whole under the edge-to-edge hero`() {
+        val d = NewLookDimens.of()
+        assertTrue(NewLookLayout.RowsTopEdge + d.rowHead + d.cwHeight <= NewLookLayout.EdgeHeroHeight - 10.dp)
+        assertEquals(16f / 9f, d.cwWidth / d.cwHeight, 0.02f)
     }
 
     @Test

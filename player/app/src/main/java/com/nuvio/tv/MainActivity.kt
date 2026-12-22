@@ -370,6 +370,11 @@ open class MainActivity : ComponentActivity() {
 
             val activeProfileId by profileManager.activeProfileId.collectAsState()
             val startupSplashEnabled by profileManager.startupSplashEnabled.collectAsState()
+            LaunchedEffect(Unit) {
+                if (isHomeScreen && startupSplashEnabled) {
+                    com.nuvio.tv.core.intro.StartupIntro.playOncePerBoot(applicationContext)
+                }
+            }
             val startupLoadingState = remember(activeProfileId, startupSession) { StartupLoadingState() }
             val profiles by profileManager.profiles.collectAsState()
             val hasEverSelectedProfile by profileManager.hasEverSelectedProfile.collectAsState()

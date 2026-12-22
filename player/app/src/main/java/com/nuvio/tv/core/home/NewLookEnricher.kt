@@ -30,8 +30,14 @@ data class NewLookDetails(
     val overview: String? = null,
     val tag: FeaturedTag? = null,
     /** For COMING_SOON: the season that's coming. */
-    val tagSeason: Int? = null
-)
+    val tagSeason: Int? = null,
+    val title: String? = null,
+    /** These texts are in the person's language, so they come before the catalog's, which are usually in English. */
+    val localized: Boolean = false
+) {
+    /** The better of a catalog's own text and the one from here. */
+    fun <T : Any> pick(own: T?, here: T?): T? = if (localized) here ?: own else own ?: here
+}
 
 /**
  * Fills in logos, genres and runtimes for the new look's cards and window from TMDB (cached by
@@ -49,7 +55,9 @@ class NewLookEnricher @Inject constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, NewLookDetails>?) = size > 200
     }
 
-    fun cached(id: String): NewLookDetails? = synchronized(cache) { cache[id] }
+    fun cached(id: String): NewLookDetails? = synchronized(cache) { cache[key(id, tmdbSettingsDataStore.settings.value.language)] }
+
+    private fun key(id: String, language: String) = "$language|$id"
 
     /** [withTag] also looks up why the title would be featured (one more request for shows). */
     suspend fun details(item: MetaPreview, withTag: Boolean = false, topTenIds: Set<String> = emptySet()): NewLookDetails? =
@@ -71,13 +79,15 @@ class NewLookEnricher @Inject constructor(
                     runtimeMinutes = enrichment?.runtimeMinutes,
                     rating = enrichment?.rating,
                     year = enrichment?.releaseInfo,
-                    overview = enrichment?.description
+                    overview = enrichment?.description,
+                    title = enrichment?.localizedTitle,
+                    localized = !language.startsWith("en", ignoreCase = true)
                 )
                 if (withTag) {
                     val (tag, season) = tagFor(item, isTv, tmdbId.toIntOrNull(), details.rating, topTenIds, language)
                     details = details.copy(tag = tag, tagSeason = season)
                 }
-                synchronized(cache) { cache[item.id] = details }
+                synchronized(cache) { cache[key(item.id, language)] = details }
                 details
             } catch (e: CancellationException) {
                 throw e

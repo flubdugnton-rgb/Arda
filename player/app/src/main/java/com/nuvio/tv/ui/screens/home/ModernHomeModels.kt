@@ -78,7 +78,9 @@ sealed class ModernPayload {
         val heroBackdropUrl: String?,
         val heroVideoUrl: String?,
         val titleLogoUrl: String?,
-        val coverEmoji: String? = null
+        val coverEmoji: String? = null,
+        /** The folder has a cover of its own, not the collection's shared picture. */
+        val hasOwnCover: Boolean = false
     ) : ModernPayload()
     /** An app installed on the TV. */
     data class App(val pkg: String) : ModernPayload()
@@ -473,7 +475,8 @@ internal fun buildCollectionFolderItem(
             heroBackdropUrl = folder.heroBackdropUrl,
             heroVideoUrl = folder.heroVideoUrl,
             titleLogoUrl = folder.titleLogoUrl,
-            coverEmoji = folder.coverEmoji
+            coverEmoji = folder.coverEmoji,
+            hasOwnCover = !folder.coverImageUrl.isNullOrBlank()
         )
     )
 }

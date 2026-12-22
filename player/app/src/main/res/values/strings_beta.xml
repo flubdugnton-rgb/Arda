@@ -18,7 +18,7 @@
     <string name="beta_source_fallback_subtitle">Plays the next source if one fails.</string>
 
     <string name="beta_playback_intro_title">Playback intro</string>
-    <string name="beta_playback_intro_subtitle">Plays intro, while media loads in background.</string>
+    <string name="beta_playback_intro_subtitle">Shows the Nuvio logo every time something starts playing.</string>
     <string name="beta_auto_quality_title">Auto quality</string>
     <string name="beta_auto_quality_subtitle">Adds Auto to the quality menu. Raises and lowers quality based on your connection.</string>
     <string name="beta_auto_quality_confirm_title">Auto quality countdown</string>

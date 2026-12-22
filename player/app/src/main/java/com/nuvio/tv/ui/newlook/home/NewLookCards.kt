@@ -192,7 +192,9 @@ internal fun Artwork(
     modifier: Modifier = Modifier,
     fallbackTitle: String? = null,
     /** The art a custom poster replaced, shown if the custom one fails to load. */
-    fallbackUrl: String? = null
+    fallbackUrl: String? = null,
+    /** Takes over when the picture doesn't load. */
+    onFailed: (() -> Unit)? = null
 ) {
     val shown = LocalArtworkShown.current
     if (url.isNullOrBlank()) {
@@ -216,12 +218,21 @@ internal fun Artwork(
         contentDescription = null,
         contentScale = ContentScale.Crop,
         onSuccess = { shown?.value = true },
-        onError = { shown?.value = true },
+        onError = { if (onFailed != null) onFailed() else shown?.value = true },
         modifier = modifier
     )
 }
 
-/** Logo bottom-left, or the title as bold text when there's no logo. */
+/** The first of [urls] that loads, over the plain card colour: never a see-through card. */
+@Composable
+private fun FirstArtwork(urls: List<String>, modifier: Modifier) {
+    var tried by remember(urls) { mutableIntStateOf(0) }
+    Box(modifier.background(CardBackground)) {
+        Artwork(urls.getOrNull(tried), Modifier.fillMaxSize(), onFailed = { tried++ })
+    }
+}
+
+/** Logo bottom-left (or [otherLogo] if it doesn't load), or the title as bold text when there's no logo. */
 @Composable
 internal fun BoxScope.CardLogo(
     logo: String?,
@@ -231,21 +242,25 @@ internal fun BoxScope.CardLogo(
     cardWidth: Dp,
     cardHeight: Dp,
     inset: Dp,
-    textSize: Float
+    textSize: Float,
+    bottom: Dp = inset,
+    otherLogo: String? = null
 ) {
-    var failed by remember(logo) { mutableStateOf(false) }
-    if (!logo.isNullOrBlank() && !failed) {
+    val logos = remember(logo, otherLogo) { listOf(logo, otherLogo).mapNotNull { it?.takeIf(String::isNotBlank) }.distinct() }
+    var failed by remember(logos) { mutableIntStateOf(0) }
+    val shown = logos.getOrNull(failed)
+    if (shown != null) {
         val context = LocalContext.current
-        val request = remember(logo) { ImageRequest.Builder(context).data(logo).crossfade(200).build() }
+        val request = remember(shown) { ImageRequest.Builder(context).data(shown).crossfade(200).build() }
         AsyncImage(
             model = request,
             contentDescription = title,
             contentScale = ContentScale.Fit,
             alignment = Alignment.BottomStart,
-            onError = { failed = true },
+            onError = { failed++ },
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = inset, bottom = inset)
+                .padding(start = inset, bottom = bottom)
                 .widthIn(max = cardWidth * maxWidthFraction)
                 .heightIn(max = cardHeight * maxHeightFraction)
         )
@@ -261,7 +276,7 @@ internal fun BoxScope.CardLogo(
             style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 10f)),
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = inset, bottom = inset - 2.dp)
+                .padding(start = inset, bottom = bottom - 2.dp)
                 .widthIn(max = cardWidth * 0.7f)
         )
     }
@@ -283,7 +298,10 @@ private fun Modifier.bottomShade(): Modifier = drawWithCache {
  */
 @Composable
 internal fun ContinueWatchingCard(
-    image: String?,
+    /** Tried in order until one loads. */
+    images: List<String>,
+    logo: String?,
+    otherLogo: String?,
     title: String,
     episode: String?,
     progress: Float?,
@@ -295,39 +313,31 @@ internal fun ContinueWatchingCard(
 ) {
     val hasProgress = progress != null && progress > 0f
     NewLookCard(dims.cwWidth, dims.cwHeight, onClick, onLongClick, onFocusChanged, modifier, depth = CardDepthSurface.CONTINUE_WATCHING) {
-        Artwork(image, Modifier.fillMaxSize(), fallbackTitle = title)
+        FirstArtwork(images, Modifier.fillMaxSize())
         Box(modifier = Modifier.fillMaxSize().bottomShade())
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 14.dp, end = 14.dp, bottom = if (hasProgress) 14.dp else 12.dp)
-        ) {
+        val bottom = if (hasProgress) 11.dp else 9.dp
+        val hasEpisode = !episode.isNullOrBlank()
+        CardLogo(
+            logo, title, 0.6f, 0.34f, dims.cwWidth, dims.cwHeight, inset = 11.dp, textSize = 14f,
+            bottom = if (hasEpisode) bottom + 17.dp else bottom, otherLogo = otherLogo
+        )
+        if (hasEpisode) {
             Text(
-                text = title,
-                color = Color.White,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Medium,
+                text = episode.orEmpty(),
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 10.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 8f))
+                style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 8f)),
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 11.dp, end = 11.dp, bottom = bottom)
             )
-            if (!episode.isNullOrBlank()) {
-                Text(
-                    text = episode,
-                    color = Color.White.copy(alpha = 0.78f),
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 8f))
-                )
-            }
         }
         if (hasProgress) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .height(4.dp)
+                    .height(3.dp)
                     .background(Color.White.copy(alpha = 0.28f))
             ) {
                 Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(progress!!.coerceIn(0f, 1f)).background(Color.White))
@@ -667,6 +677,7 @@ internal fun CollectionTile(
     highlighted: Boolean = false,
     posterScale: Float = 1f
 ) {
+    val title = com.nuvio.tv.ui.util.localizedCatalogName(LocalContext.current, item.title)
     val folder = item.payload as? com.nuvio.tv.ui.screens.home.ModernPayload.CollectionFolder
     val gif = folder?.takeIf { it.focusGifEnabled }?.focusGifUrl?.takeIf { it.isNotBlank() }
     val video = folder?.heroVideoUrl?.takeIf { it.isNotBlank() }
@@ -676,7 +687,7 @@ internal fun CollectionTile(
         depth = if (highlighted) CardDepthSurface.FEATURED else CardDepthSurface.POSTERS
     ) {
         Artwork(
-            cover, Modifier.fillMaxSize(), fallbackTitle = item.title.ifBlank { null },
+            cover, Modifier.fillMaxSize(), fallbackTitle = title.ifBlank { null },
             fallbackUrl = item.metaPreview?.rawPosterUrl.takeIf { !highlighted }
         )
         if (focused && gif != null) {
@@ -702,18 +713,20 @@ internal fun CollectionTile(
                 )
             }
         }
-        if (item.title.isNotBlank() || !folder?.titleLogoUrl.isNullOrBlank()) {
+        // A folder's own cover already carries its name; the line under the card says it too.
+        val named = highlighted || folder?.hasOwnCover != true
+        if (named && (title.isNotBlank() || !folder?.titleLogoUrl.isNullOrBlank())) {
             Box(modifier = Modifier.fillMaxSize().background(
                 Brush.verticalGradient(0f to Color.Transparent, 0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))
             ))
             if (highlighted) {
                 CardLogo(
-                    folder?.titleLogoUrl, item.title, 0.5f, 0.34f, width, height,
+                    folder?.titleLogoUrl, title, 0.5f, 0.34f, width, height,
                     16.dp * posterScale, 22f * posterScale
                 )
-            } else if (item.title.isNotBlank()) {
+            } else if (title.isNotBlank()) {
                 Text(
-                    text = item.title,
+                    text = title,
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,

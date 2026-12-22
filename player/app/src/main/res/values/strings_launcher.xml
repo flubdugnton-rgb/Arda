@@ -13,4 +13,18 @@
     <string name="launcher_open_failed">Couldn\'t open it</string>
     <string name="launcher_install_failed">Couldn\'t install it</string>
     <string name="launcher_apps_and_settings">Apps and TV settings</string>
+    <string name="launcher_settings">Default launcher</string>
+    <string name="launcher_settings_subtitle">Choose which app opens when the TV starts and when you press Home.</string>
+    <string name="launcher_choose_default">Choose the default launcher</string>
+    <string name="launcher_choose_default_subtitle">Opens the TV\'s own list of home apps.</string>
+    <string name="launcher_is_default">Arda</string>
+    <string name="launcher_not_default">Another app</string>
+    <string name="launcher_home_button_subtitle">For TVs that keep opening the original launcher.</string>
+    <string name="catalog_top_rated">Top Rated</string>
+    <string name="catalog_trending">Trending</string>
+    <string name="catalog_new">New</string>
+    <string name="catalog_featured">Featured</string>
+    <string name="catalog_recommended">Recommended</string>
+    <string name="catalog_upcoming">Upcoming</string>
+    <string name="catalog_now_playing">Now Playing</string>
 </resources>

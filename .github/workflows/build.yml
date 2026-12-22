@@ -78,7 +78,7 @@ jobs:
         run: scripts/write-player-props.sh
       - name: Unit tests
         working-directory: player
-        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' --tests 'com.nuvio.tv.core.launcher.*' --tests 'com.nuvio.tv.ui.newlook.home.*' --tests 'com.nuvio.tv.data.local.OfficialBackendTest'
+        run: ./gradlew --no-daemon :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' --tests 'com.nuvio.tv.core.launcher.*' --tests 'com.nuvio.tv.ui.newlook.home.*' --tests 'com.nuvio.tv.data.local.OfficialBackendTest' --tests 'com.nuvio.tv.data.local.TmdbDefaultLanguageTest' --tests 'com.nuvio.tv.core.intro.*' --tests 'com.nuvio.tv.ui.screens.settings.SettingsCatalogTest'
 
   player:
     name: Arda Player
