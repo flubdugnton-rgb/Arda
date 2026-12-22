@@ -127,7 +127,11 @@ internal fun PlayerRuntimeController.showEpisodesPanel() {
             showMoreDialog = false
         )
     }
+    prepareEpisodeList()
+}
 
+/** Loads the series' episodes when they aren't there yet and picks the season being watched. */
+internal fun PlayerRuntimeController.prepareEpisodeList() {
     val desiredSeason = currentSeason ?: _uiState.value.episodesSelectedSeason
     if (_uiState.value.episodesAll.isNotEmpty() && desiredSeason != null) {
         selectEpisodesSeason(desiredSeason)

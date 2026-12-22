@@ -85,7 +85,8 @@ internal fun PlayerUiState.blocksPostPlayRecommendation(): Boolean {
         showSubtitleDelayOverlay ||
         showSubtitleTimingDialog ||
         showSpeedDialog ||
-        showMoreDialog
+        showMoreDialog ||
+        openPlayerTab != null
 }
 
 internal const val POST_PLAY_RECOMMENDATION_PREFETCH_PROGRESS = 0.9f

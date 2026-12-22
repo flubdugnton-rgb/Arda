@@ -78,7 +78,7 @@ fun PostPlayOverlay(
     controlsVisible: Boolean,
     blurUnwatchedEpisodes: Boolean,
     nextEpisodeFocusRequester: FocusRequester,
-    progressBarFocusRequester: FocusRequester?,
+    belowFocusRequester: FocusRequester?,
     leftFocusRequester: FocusRequester?,
     onPlayNext: () -> Unit,
     onContinueStillWatching: () -> Unit,
@@ -129,9 +129,9 @@ fun PostPlayOverlay(
                     }
                 }
                 .then(
-                    if (progressBarFocusRequester != null || leftFocusRequester != null) {
+                    if (belowFocusRequester != null || leftFocusRequester != null) {
                         Modifier.focusProperties {
-                            progressBarFocusRequester?.let { down = it }
+                            belowFocusRequester?.let { down = it }
                             leftFocusRequester?.let { left = it }
                         }
                     } else {

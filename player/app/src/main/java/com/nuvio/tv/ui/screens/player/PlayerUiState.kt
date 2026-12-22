@@ -77,6 +77,8 @@ data class PlayerUiState(
     val castMembers: List<MetaCastMember> = emptyList(),
     val showControls: Boolean = true,
     val showSeekOverlay: Boolean = false,
+    /** The tab picked under the timeline; read it through [openPlayerTab]. */
+    val playerTab: PlayerTab? = null,
     val pendingPreviewSeekPosition: Long? = null,
     val playbackSpeed: Float = 1f,
     val loadingOverlayEnabled: Boolean = true,
@@ -244,7 +246,10 @@ data class PlayerUiState(
     // When true, suppress all torrent stats text (buffer, seeds, peers, speed)
     // from loading overlay, rebuffering indicator, and corner overlay.
     val hideTorrentStats: Boolean = true
-)
+) {
+    /** The tab whose panel is open: tabs only exist while the controls are up. */
+    val openPlayerTab: PlayerTab? get() = playerTab.takeIf { showControls }
+}
 
 data class PlaybackTimelineState(
     val currentPosition: Long = 0L,
@@ -332,6 +337,10 @@ sealed class PlayerEvent {
     data class OnResetSubtitleDelay(val showOverlay: Boolean = true) : PlayerEvent()
     data object OnShowSpeedDialog : PlayerEvent()
     data object OnShowMoreDialog : PlayerEvent()
+    data class OnShowPlayerTab(val tab: PlayerTab) : PlayerEvent()
+    data object OnDismissPlayerTab : PlayerEvent()
+    /** An episode picked in the player's Episodes tab: its sources open over the tab. */
+    data class OnEpisodeSelectedInTab(val video: Video) : PlayerEvent()
     data object OnDismissMoreDialog : PlayerEvent()
     data object OnShowEpisodesPanel : PlayerEvent()
     data object OnDismissEpisodesPanel : PlayerEvent()

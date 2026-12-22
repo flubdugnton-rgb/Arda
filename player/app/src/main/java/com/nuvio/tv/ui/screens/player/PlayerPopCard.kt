@@ -74,7 +74,7 @@ private val PopCardWidth = 360.dp
 private val PopCardRadius = 28.dp
 private val PopCardMargin = 32.dp
 private val PopCardPadding = 14.dp
-private val PopCardShape = RoundedCornerShape(PopCardRadius)
+internal val PopCardShape = RoundedCornerShape(PopCardRadius)
 private val PopRowShape = RoundedCornerShape(14.dp)
 
 /** The tallest a card's list gets before it scrolls, so the card stays clear of the top of the screen. */
@@ -150,7 +150,7 @@ internal fun PlayerPopCard(
 }
 
 /** The card's glass: a dark body under a faint white haze, a bright rim, and a highlight along the top edge. */
-private fun Modifier.popGlass(): Modifier = this
+internal fun Modifier.popGlass(): Modifier = this
     .shadow(
         elevation = 18.dp,
         shape = PopCardShape,

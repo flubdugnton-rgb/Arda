@@ -906,7 +906,7 @@ class NewLookPreviewTest {
 }
 
 /** Draws stand-in artwork for preview URLs: a coloured gradient with the title, or a logo of just the title. */
-private object PreviewArt : Interceptor {
+internal object PreviewArt : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val url = chain.request.data as? String ?: return chain.proceed()
         if (!url.startsWith("https://preview.nuvio/")) return chain.proceed()

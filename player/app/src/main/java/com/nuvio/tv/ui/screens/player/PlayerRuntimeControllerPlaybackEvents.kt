@@ -1047,6 +1047,7 @@ fun PlayerRuntimeController.scheduleHideControls() {
             !_uiState.value.showSubtitleDelayOverlay &&
             !_uiState.value.showSubtitleTimingDialog &&
             !_uiState.value.showEpisodesPanel && !_uiState.value.showSourcesPanel &&
+            _uiState.value.openPlayerTab == null &&
             !_uiState.value.showStreamInfoOverlay) {
             _uiState.update { it.copy(showControls = false) }
         }
@@ -1152,7 +1153,7 @@ internal fun PlayerRuntimeController.schedulePauseOverlay() {
         val anyPanelOpen = s.showSubtitleOverlay || s.showSubtitleStylePanel ||
             s.showSpeedDialog || s.showMoreDialog || s.showEpisodesPanel ||
             s.showSourcesPanel || s.showAudioOverlay || s.showQualityOverlay || s.showStreamInfoOverlay ||
-            s.showSubtitleTimingDialog || s.showSubtitleDelayOverlay
+            s.showSubtitleTimingDialog || s.showSubtitleDelayOverlay || s.openPlayerTab != null
         if (!s.isPlaying && s.pauseOverlayEnabled && s.error == null && !anyPanelOpen) {
             _uiState.update { it.copy(showPauseOverlay = true, showControls = false) }
         }
@@ -1176,7 +1177,12 @@ fun PlayerRuntimeController.onUserInteraction() {
 
 fun PlayerRuntimeController.hideControls() {
     hideControlsJob?.cancel()
-    _uiState.update { it.copy(showControls = false, showSeekOverlay = false, showMoreDialog = false) }
+    _uiState.update { it.copy(showControls = false, showSeekOverlay = false, showMoreDialog = false, playerTab = null) }
+}
+
+/** The controls are gone: next time they come up with no tab open. Not an event, so it doesn't count as a key press. */
+internal fun PlayerRuntimeController.clearPlayerTab() {
+    _uiState.update { if (it.playerTab == null || it.showControls) it else it.copy(playerTab = null) }
 }
 
 private fun PlayerRuntimeController.commitPreviewSeek() {
@@ -1595,6 +1601,15 @@ fun PlayerRuntimeController.onEvent(event: PlayerEvent) {
             _uiState.update { it.copy(showMoreDialog = false) }
             scheduleHideControls()
         }
+        is PlayerEvent.OnShowPlayerTab -> {
+            hideControlsJob?.cancel()
+            _uiState.update { it.copy(playerTab = event.tab, showControls = true, showMoreDialog = false) }
+            if (event.tab == PlayerTab.EPISODES) prepareEpisodeList()
+        }
+        PlayerEvent.OnDismissPlayerTab -> {
+            _uiState.update { it.copy(playerTab = null) }
+            scheduleHideControls()
+        }
         PlayerEvent.OnShowEpisodesPanel -> {
             showEpisodesPanel()
         }
@@ -1613,6 +1628,26 @@ fun PlayerRuntimeController.onEvent(event: PlayerEvent) {
             selectEpisodesSeason(event.season)
         }
         is PlayerEvent.OnEpisodeSelected -> {
+            selectEpisodeFromPanel(event.video)
+        }
+        is PlayerEvent.OnEpisodeSelectedInTab -> {
+            // Straight to the episode's sources, not the side panel's own episode list.
+            _uiState.update {
+                // Another episode's sources never show under this one's name while its own load.
+                val sameEpisode = it.episodeStreamsForVideoId == event.video.id
+                it.copy(
+                    showEpisodesPanel = true,
+                    showEpisodeStreams = true,
+                    isLoadingEpisodeStreams = true,
+                    episodeAllStreams = if (sameEpisode) it.episodeAllStreams else emptyList(),
+                    episodeFilteredStreams = if (sameEpisode) it.episodeFilteredStreams else emptyList(),
+                    episodeStreamsError = if (sameEpisode) it.episodeStreamsError else null,
+                    episodeStreamsForVideoId = event.video.id,
+                    episodeStreamsSeason = event.video.season,
+                    episodeStreamsEpisode = event.video.episode,
+                    episodeStreamsTitle = event.video.title
+                )
+            }
             selectEpisodeFromPanel(event.video)
         }
         PlayerEvent.OnReloadEpisodeStreams -> {

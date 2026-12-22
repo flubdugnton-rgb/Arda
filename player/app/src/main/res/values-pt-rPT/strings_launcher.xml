@@ -27,4 +27,8 @@
     <string name="catalog_recommended">Recomendados</string>
     <string name="catalog_upcoming">Em breve</string>
     <string name="catalog_now_playing">Em cartaz</string>
+    <string name="player_tab_info">Informações</string>
+    <string name="player_tab_cast">Elenco</string>
+    <string name="player_from_start">Ver do início</string>
+    <string name="player_report_note_sending">A enviar…</string>
 </resources>
