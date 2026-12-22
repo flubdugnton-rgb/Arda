@@ -51,6 +51,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.asImage
