@@ -566,6 +566,8 @@ private fun PlayerScreenContent(
             if (!controlsHaveFocus) target.requestFocusAfterFrames(frames = 0)
         } else if (!uiState.showControls) {
             viewModel.controller.clearPlayerTab()
+            // Whatever closed the controls, the next OK or Up starts at the timeline again.
+            controlsEntry = PlayerControlsEntry.Timeline
             // When controls are hidden, let skip intro button take focus if visible
             val skipVisible = uiState.activeSkipInterval != null && !uiState.skipIntervalDismissed
             val nextEpisodeVisible = uiState.postPlayMode is PostPlayMode.AutoPlay

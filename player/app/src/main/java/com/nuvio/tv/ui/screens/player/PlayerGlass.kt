@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
@@ -140,7 +141,7 @@ internal fun PlayerGlassPillButton(
             color = if (focused && primary) Color.Black else Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 26.dp, vertical = 13.dp)
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 26.dp, vertical = 13.dp)
         )
     }
 }
