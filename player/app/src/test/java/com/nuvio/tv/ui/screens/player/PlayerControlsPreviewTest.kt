@@ -111,6 +111,44 @@ class PlayerControlsPreviewTest {
     }
 
     @Test
+    fun `focus stays on its button and tab when subtitles and cast arrive late`() {
+        val full = series()
+        show(full.copy(subtitleTracks = emptyList(), castMembers = emptyList()))
+        key(KeyEvent.KEYCODE_DPAD_UP); assertEquals("Áudio e qualidade", focused())
+        state = state.copy(subtitleTracks = full.subtitleTracks); settle(300)
+        assertEquals("Áudio e qualidade", focused())
+        key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("Episódios", focused())
+        state = state.copy(castMembers = full.castMembers); settle(300)
+        assertEquals("Episódios", focused())
+    }
+
+    @Test
+    fun `next episode in Info gives focus back to the timeline`() {
+        show(series())
+        repeat(4) { key(KeyEvent.KEYCODE_DPAD_DOWN) }
+        assertEquals("Próximo episódio", focused())
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue(PlayerEvent.OnPlayNextEpisode in events)
+        assertEquals(TIMELINE, focused())
+        assertEquals(null, state.openPlayerTab)
+    }
+
+    @Test
+    fun `Up from the episodes works after moving far along the seasons`() {
+        show(series().copy(episodesAvailableSeasons = (1..14).toList(), playerTab = PlayerTab.EPISODES))
+        repeat(2) { key(KeyEvent.KEYCODE_DPAD_DOWN) }
+        // The timeline had focus first, which closes the tab: open it again from its pill.
+        repeat(2) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals("Temporada 2", focused())
+        repeat(11) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        assertEquals("Temporada 13", focused())
+        key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals("Temporada 13", focused())
+    }
+
+    @Test
     fun `film - no episodes, paused and scrubbing`() {
         show(film().copy(isPlaying = false, isBuffering = false))
         shot("10-film-paused")

@@ -115,6 +115,10 @@ private fun InfoPanel(
     val canPlayNext = uiState.nextEpisode?.hasAired == true &&
         (uiState.postPlayMode as? PostPlayMode.AutoPlay)?.let { !it.searching && it.countdownSec == null } != false
 
+    // Pressed or started by itself, "next episode" stops being offered; while it has focus it stays, doing nothing.
+    var nextFocused by remember { mutableStateOf(false) }
+    val showNext = canPlayNext || nextFocused
+
     Row(
         modifier = modifier.popGlass().padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp)
@@ -163,7 +167,7 @@ private fun InfoPanel(
                 )
             }
         }
-        if (!isLive || canPlayNext) {
+        if (!isLive || showNext) {
             Column(
                 modifier = Modifier.width(210.dp).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
@@ -183,13 +187,19 @@ private fun InfoPanel(
                             .onDirectionDown(up = toTab)
                     )
                 }
-                if (canPlayNext) {
+                if (showNext) {
                     PlayerGlassPillButton(
                         text = stringResource(R.string.player_btn_next_episode),
-                        onClick = { onEvent(PlayerEvent.OnPlayNextEpisode) },
+                        onClick = {
+                            if (canPlayNext) {
+                                onLeavePanel()
+                                onEvent(PlayerEvent.OnPlayNextEpisode)
+                            }
+                        },
                         primary = true,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .onFocusChanged { nextFocused = it.isFocused }
                             .then(if (isLive) Modifier.focusRequester(entryFocus).onDirectionDown(up = toTab) else Modifier)
                             .stopAtRowEnds(first = true, last = true)
                     )
@@ -324,6 +334,8 @@ private fun EpisodeRow(
             val seasonState = rememberLazyListState()
             val selectedSeason = seasons.indexOf(uiState.episodesSelectedSeason).coerceAtLeast(0)
             LaunchedEffect(selectedSeason, seasons) { seasonState.scrollToItem(selectedSeason) }
+            // The pill focused last is still on screen; the selected one may have scrolled away.
+            var seasonTarget by remember(selectedSeason, seasons) { mutableIntStateOf(selectedSeason) }
             LazyRow(
                 state = seasonState,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -335,9 +347,10 @@ private fun EpisodeRow(
                         else stringResource(R.string.episodes_season, season),
                         selected = index == selectedSeason,
                         onClick = { onEvent(PlayerEvent.OnEpisodeSeasonSelected(season)) },
+                        onFocused = { seasonTarget = index },
                         height = 28.dp,
                         modifier = Modifier
-                            .then(if (index == selectedSeason) Modifier.focusRequester(seasonFocus) else Modifier)
+                            .then(if (index == seasonTarget) Modifier.focusRequester(seasonFocus) else Modifier)
                             .stopAtRowEnds(first = index == 0, last = index == seasons.lastIndex)
                             .onDirectionDown(
                                 up = toTab,

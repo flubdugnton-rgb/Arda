@@ -46,6 +46,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,6 +61,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
@@ -165,10 +167,9 @@ internal fun PlayerControls(
 
     // Left and right are the picture's, not the language's.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .drawBehind {
+        Box(modifier = modifier.fillMaxSize()) {
+            // The shades have their own layer, so the moving timeline doesn't make a slow TV redraw them.
+            Box(modifier = Modifier.fillMaxSize().graphicsLayer().drawBehind {
                     // Eased shades, so they melt into the picture with no visible edge. No blur: see PlayerPopCard.
                     val top = 160.dp.toPx()
                     drawRect(
@@ -191,7 +192,7 @@ internal fun PlayerControls(
                         )
                     )
                 }
-        ) {
+            )
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -255,29 +256,32 @@ internal fun PlayerControls(
                     ),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    // Keyed: the cast can arrive while a tab has focus, which must stay on that same tab.
                     tabs.forEachIndexed { index, tab ->
-                        PlayerPill(
-                            text = stringResource(tab.label),
-                            selected = tab == openTab,
-                            onClick = {
-                                onEvent(if (tab == openTab) PlayerEvent.OnDismissPlayerTab else PlayerEvent.OnShowPlayerTab(tab))
-                            },
-                            onFocused = {
-                                // With a panel open, moving along the tabs switches it.
-                                if (openTab != null && openTab != tab) onEvent(PlayerEvent.OnShowPlayerTab(tab))
-                                else onResetHideTimer()
-                            },
-                            modifier = Modifier
-                                .focusRequester(focus.tab(tab))
-                                .stopAtRowEnds(first = index == 0, last = index == tabs.lastIndex)
-                                .onDirectionDown(
-                                    up = { runCatching { focus.timeline.requestFocus() } },
-                                    down = {
-                                        if (tab != openTab) onEvent(PlayerEvent.OnShowPlayerTab(tab))
-                                        else runCatching { focus.panel.requestFocus() }
-                                    }
-                                )
-                        )
+                        key(tab) {
+                            PlayerPill(
+                                text = stringResource(tab.label),
+                                selected = tab == openTab,
+                                onClick = {
+                                    onEvent(if (tab == openTab) PlayerEvent.OnDismissPlayerTab else PlayerEvent.OnShowPlayerTab(tab))
+                                },
+                                onFocused = {
+                                    // With a panel open, moving along the tabs switches it.
+                                    if (openTab != null && openTab != tab) onEvent(PlayerEvent.OnShowPlayerTab(tab))
+                                    else onResetHideTimer()
+                                },
+                                modifier = Modifier
+                                    .focusRequester(focus.tab(tab))
+                                    .stopAtRowEnds(first = index == 0, last = index == tabs.lastIndex)
+                                    .onDirectionDown(
+                                        up = { runCatching { focus.timeline.requestFocus() } },
+                                        down = {
+                                            if (tab != openTab) onEvent(PlayerEvent.OnShowPlayerTab(tab))
+                                            else runCatching { focus.panel.requestFocus() }
+                                        }
+                                    )
+                            )
+                        }
                     }
                 }
 
@@ -386,32 +390,34 @@ private fun PlayerRoundButtons(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         buttons.forEachIndexed { index, button ->
-            GlassRoundButton(
-                icon = when (button) {
-                    PlayerRoundButton.SUBTITLES -> Icons.Default.ClosedCaption
-                    PlayerRoundButton.AUDIO_QUALITY -> Icons.AutoMirrored.Filled.VolumeUp
-                    PlayerRoundButton.MORE -> Icons.Default.MoreHoriz
-                },
-                name = stringResource(
-                    when (button) {
-                        PlayerRoundButton.SUBTITLES -> R.string.player_btn_subtitles
-                        PlayerRoundButton.AUDIO_QUALITY -> R.string.player_btn_audio_quality
-                        PlayerRoundButton.MORE -> R.string.player_btn_more
-                    }
-                ),
-                onClick = { onClick(button) },
-                onFocused = onFocused,
-                // The last button's name ends with it, or it would run off the screen.
-                nameAlignment = if (index == buttons.lastIndex) Alignment.TopEnd else Alignment.TopCenter,
-                modifier = Modifier
-                    .focusRequester(focus.button(button))
-                    .focusProperties { if (index == 0 && leftFocus != null) left = leftFocus }
-                    .stopAtRowEnds(first = index == 0 && leftFocus == null, last = index == buttons.lastIndex)
-                    .onDirectionDown(
-                        up = { upFocus?.let { runCatching { it.requestFocus() } } },
-                        down = { runCatching { focus.timeline.requestFocus() } }
-                    )
-            )
+            key(button) {
+                GlassRoundButton(
+                    icon = when (button) {
+                        PlayerRoundButton.SUBTITLES -> Icons.Default.ClosedCaption
+                        PlayerRoundButton.AUDIO_QUALITY -> Icons.AutoMirrored.Filled.VolumeUp
+                        PlayerRoundButton.MORE -> Icons.Default.MoreHoriz
+                    },
+                    name = stringResource(
+                        when (button) {
+                            PlayerRoundButton.SUBTITLES -> R.string.player_btn_subtitles
+                            PlayerRoundButton.AUDIO_QUALITY -> R.string.player_btn_audio_quality
+                            PlayerRoundButton.MORE -> R.string.player_btn_more
+                        }
+                    ),
+                    onClick = { onClick(button) },
+                    onFocused = onFocused,
+                    // The last button's name ends with it, or it would run off the screen.
+                    nameAlignment = if (index == buttons.lastIndex) Alignment.TopEnd else Alignment.TopCenter,
+                    modifier = Modifier
+                        .focusRequester(focus.button(button))
+                        .focusProperties { if (index == 0 && leftFocus != null) left = leftFocus }
+                        .stopAtRowEnds(first = index == 0 && leftFocus == null, last = index == buttons.lastIndex)
+                        .onDirectionDown(
+                            up = { upFocus?.let { runCatching { it.requestFocus() } } },
+                            down = { runCatching { focus.timeline.requestFocus() } }
+                        )
+                )
+            }
         }
     }
 }

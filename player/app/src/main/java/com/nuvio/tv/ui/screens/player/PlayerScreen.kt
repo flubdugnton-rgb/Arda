@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -195,6 +196,8 @@ private fun PlayerScreenContent(
     // What takes focus when the controls come up: the timeline, the tabs (Down) or the button that opened a menu.
     var controlsEntry by remember { mutableStateOf<PlayerControlsEntry>(PlayerControlsEntry.Timeline) }
     var controlsHaveFocus by remember { mutableStateOf(false) }
+    var skipHasFocus by remember { mutableStateOf(false) }
+    var nextCardHasFocus by remember { mutableStateOf(false) }
     val episodesFocusRequester = remember { FocusRequester() }
     val streamsFocusRequester = remember { FocusRequester() }
     val sourceStreamsFocusRequester = remember { FocusRequester() }
@@ -563,7 +566,7 @@ private fun PlayerScreenContent(
             // closing panel took focus with it.
             target.requestFocusAfterFrames()
             delay(250)
-            if (!controlsHaveFocus) target.requestFocusAfterFrames(frames = 0)
+            if (!controlsHaveFocus && !skipHasFocus && !nextCardHasFocus) target.requestFocusAfterFrames(frames = 0)
         } else if (!uiState.showControls) {
             viewModel.controller.clearPlayerTab()
             // Whatever closed the controls, the next OK or Up starts at the timeline again.
@@ -1292,7 +1295,7 @@ private fun PlayerScreenContent(
         // Skip Intro button (bottom-left, lifted when controls are visible)
         val skipIntroCanFocus = isSkipIntroCanFocus(
             subtitleOverlayVisible = uiState.showSubtitleOverlay,
-        )
+        ) && !uiState.showMoreDialog && !uiState.showAudioOverlay && !uiState.showQualityOverlay
         SkipIntroButton(
             interval = if (uiState.showPauseOverlay || uiState.showLoadingOverlay || postPlayRecommendationState.isVisible) {
                 null
@@ -1306,7 +1309,11 @@ private fun PlayerScreenContent(
             suppressFocus = (uiState.postPlayMode is PostPlayMode.AutoPlay &&
                 postPlayRecommendationState.recommendation == null) || !skipIntroCanFocus,
             canFocus = skipIntroCanFocus,
-            onSkip = { viewModel.onEvent(PlayerEvent.OnSkipIntro) },
+            onSkip = {
+                // The button goes away once pressed: with the controls up, the timeline takes its focus.
+                if (uiState.showControls) runCatching { controlsFocus.timeline.requestFocus() }
+                viewModel.onEvent(PlayerEvent.OnSkipIntro)
+            },
             onDismiss = { viewModel.onEvent(PlayerEvent.OnDismissSkipIntro) },
             onVisibilityChanged = { skipButtonActuallyVisible = it },
             onFocused = { viewModel.scheduleHideControls() },
@@ -1331,8 +1338,10 @@ private fun PlayerScreenContent(
                 else viewModel.onEvent(PlayerEvent.OnToggleControls)
             },
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = PlayerControlsMetrics.Side, bottom = skipButtonBottomPadding)
+                // Absolute, as the controls are: they don't mirror in right-to-left languages.
+                .align(AbsoluteAlignment.BottomLeft)
+                .absolutePadding(left = PlayerControlsMetrics.Side, bottom = skipButtonBottomPadding)
+                .onFocusChanged { skipHasFocus = it.hasFocus }
                 .zIndex(2.1f)
         )
         PostPlayOverlay(
@@ -1363,15 +1372,16 @@ private fun PlayerScreenContent(
             onContinueStillWatching = { viewModel.onEvent(PlayerEvent.OnStillWatchingContinue) },
             onDismissStillWatching = { viewModel.onEvent(PlayerEvent.OnDismissStillWatchingPrompt) },
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(
-                    end = PlayerControlsMetrics.Side,
+                .align(AbsoluteAlignment.BottomRight)
+                .absolutePadding(
+                    right = PlayerControlsMetrics.Side,
                     bottom = if (uiState.showControls) {
                         PlayerControlsMetrics.aboveButtons(uiState.openPlayerTab != null)
                     } else {
                         30.dp
                     }
                 )
+                .onFocusChanged { nextCardHasFocus = it.hasFocus }
                 .zIndex(2.1f),
         )
 
