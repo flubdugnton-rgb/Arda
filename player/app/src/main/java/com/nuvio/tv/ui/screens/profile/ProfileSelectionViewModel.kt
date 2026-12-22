@@ -54,7 +54,8 @@ class ProfileSelectionViewModel @Inject constructor(
     memberAccessRepository: MemberAccessRepository,
     private val profileLockStateDataStore: ProfileLockStateDataStore,
     private val themeDataStore: com.nuvio.tv.data.local.ThemeDataStore,
-    private val customAvatarDataStore: CustomAvatarDataStore
+    private val customAvatarDataStore: CustomAvatarDataStore,
+    private val authManager: com.nuvio.tv.core.auth.AuthManager
 ) : ViewModel() {
     val activeProfileId: StateFlow<Int> = profileManager.activeProfileId
     val profiles: StateFlow<List<UserProfile>> = profileManager.profiles
@@ -293,6 +294,20 @@ class ProfileSelectionViewModel @Inject constructor(
                 delay(2000L * attempt)
             }
         }
+    }
+
+    /**
+     * Whether [profileId] asks for a PIN; null when that can't be known yet: this TV was never told and the account
+     * can't be reached. Then it mustn't open, as it might have one.
+     */
+    suspend fun needsPin(profileId: Int): Boolean? {
+        if (profileLockStateDataStore.pinStates.first() == null &&
+            authManager.authState.value !is com.nuvio.tv.domain.model.AuthState.SignedOut
+        ) {
+            val states = profileSyncService.pullProfileLockStates().getOrNull() ?: return null
+            profileLockStateDataStore.replaceAll(states)
+        }
+        return profileLockStateDataStore.pinEnabled.first()[profileId] == true
     }
 
     fun isProfilePinEnabled(profileId: Int): Boolean {

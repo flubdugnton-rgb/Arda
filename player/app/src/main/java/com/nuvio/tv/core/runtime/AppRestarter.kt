@@ -3,8 +3,11 @@ package com.nuvio.tv.core.runtime
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Process
 import android.os.SystemClock
+import com.nuvio.tv.launcher.ArdaHome
+import com.nuvio.tv.launcher.OpenWindows
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,8 +18,11 @@ class AppRestarter @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) {
     fun restart(): Boolean {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?: return false
+        val launchIntent = if (OpenWindows.homeIsOpen()) {
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClass(context, ArdaHome::class.java)
+        } else {
+            context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return false
+        }
         launchIntent.addFlags(
             android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
                 android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK

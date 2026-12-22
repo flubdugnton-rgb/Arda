@@ -8,6 +8,9 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
+import com.nuvio.tv.R
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
 /**
@@ -62,7 +65,14 @@ class HomeButtonHelper(private val context: Context) {
     /** Android's installer reports here; when it needs the person's OK, show its confirmation screen. */
     class ResultReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1) != PackageInstaller.STATUS_PENDING_USER_ACTION) return
+            val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
+            if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                results.value++
+                if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED) {
+                    Toast.makeText(context, R.string.launcher_install_failed, Toast.LENGTH_LONG).show()
+                }
+                return
+            }
             @Suppress("DEPRECATION")
             val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
             runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -70,6 +80,9 @@ class HomeButtonHelper(private val context: Context) {
     }
 
     companion object {
+        /** Counts finished installs, whatever their outcome. */
+        val results = MutableStateFlow(0)
+
         const val PACKAGE = "app.arda.homebutton"
         private const val ASSET = "homebutton.apk"
 

@@ -11,4 +11,6 @@
     <string name="launcher_helper_turn_on">Ativar</string>
     <string name="launcher_helper_on">Ativado</string>
     <string name="launcher_open_failed">Não foi possível abrir</string>
+    <string name="launcher_install_failed">Não foi possível instalar</string>
+    <string name="launcher_apps_and_settings">Apps e configurações da TV</string>
 </resources>

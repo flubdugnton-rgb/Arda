@@ -121,6 +121,7 @@ import com.nuvio.tv.ui.util.rememberLongPressKeyTracker
 import com.nuvio.tv.domain.model.ProfileBackgroundSelection
 import com.nuvio.tv.domain.model.resolveProfileBackgroundSelection
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private object ProfileSelectionSpacing {
     val ScreenPaddingHorizontal = NuvioTheme.spacing.huge
@@ -266,6 +267,8 @@ fun ProfileSelectionScreen(
             )
         }
     }
+    val pinScope = androidx.compose.runtime.rememberCoroutineScope()
+    var pinCheck by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val isManagementMode = screenMode == ProfileSelectionMode.Management
     val screenTitle = if (isManagementMode) {
         stringResource(R.string.profile_manage_title)
@@ -400,11 +403,15 @@ fun ProfileSelectionScreen(
                             suppressOptionsDialogFirstKeyUp = false
                             longPressedProfile = profile
                         } else {
-                            if (profilePinEnabled[profile.id] == true) {
-                                pinOverlayError = null
-                                pinOverlayState = ProfilePinOverlayState.Unlock(profile)
-                            } else {
-                                selectProfile(profile.id)
+                            if (pinCheck?.isActive != true) pinCheck = pinScope.launch {
+                                when (viewModel.needsPin(profile.id)) {
+                                    true -> {
+                                        pinOverlayError = null
+                                        pinOverlayState = ProfilePinOverlayState.Unlock(profile)
+                                    }
+                                    false -> selectProfile(profile.id)
+                                    null -> profileActionMessage = context.getString(R.string.account_error_generic_retry)
+                                }
                             }
                         }
                     },

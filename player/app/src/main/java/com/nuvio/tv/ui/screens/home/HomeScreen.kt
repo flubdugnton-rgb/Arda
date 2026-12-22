@@ -387,16 +387,6 @@ fun HomeScreen(
             }
         }
 
-        val problem = uiState.error
-        if (showAppsOnly && problem != null) {
-            Text(
-                text = problem,
-                style = MaterialTheme.typography.bodyLarge,
-                color = NuvioTheme.colors.TextSecondary,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 150.dp)
-            )
-        }
-
         if (showHomeLoader) {
             Box(
                 modifier = Modifier.fillMaxSize(),

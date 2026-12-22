@@ -9,7 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
@@ -30,6 +36,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -38,6 +45,9 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
 import com.nuvio.tv.core.launcher.HomeButtonHelper
+import com.nuvio.tv.core.launcher.InstalledApp
+import com.nuvio.tv.ui.newlook.home.AppArtwork
+import com.nuvio.tv.ui.newlook.home.installedApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -62,7 +72,8 @@ class HomeSetupActivity : ComponentActivity() {
     @Composable
     private fun Content() {
         val first = remember { FocusRequester() }
-        val state by produceState<Helper?>(null, visits) {
+        val installs by HomeButtonHelper.results.collectAsState()
+        val state by produceState<Helper?>(null, visits, installs) {
             value = withContext(Dispatchers.IO) {
                 val installed = helper.installedVersion()
                 when {
@@ -103,6 +114,18 @@ class HomeSetupActivity : ComponentActivity() {
             }
             SetupRow(stringResource(R.string.launcher_default_home), "", Modifier) { open(Settings.ACTION_HOME_SETTINGS) }
             SetupRow(stringResource(R.string.launcher_tv_settings), "", Modifier) { open(Settings.ACTION_SETTINGS) }
+            // The apps too: this page is the way out when Home itself can't open yet (sign-in, a PIN with no network).
+            val store = remember { installedApps(applicationContext) }
+            val apps by store.apps.collectAsState()
+            LazyRow(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                items(apps.orEmpty(), key = { it.pkg }) { app ->
+                    AppButton(app) { if (!store.open(this@HomeSetupActivity, app.pkg)) failed() }
+                }
+            }
         }
     }
 
@@ -133,5 +156,43 @@ private fun SetupRow(title: String, value: String, modifier: Modifier, onClick: 
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             Text(value, fontSize = 16.sp)
         }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun AppButton(app: InstalledApp, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(
+            onClick = onClick,
+            shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
+            modifier = Modifier.size(128.dp, 72.dp)
+        ) { AppArtwork(app.pkg, app.label, 72.dp) }
+        Text(
+            app.label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(120.dp)
+        )
+    }
+}
+
+/** On the screens before Home (sign-in, profiles): the way to the apps and the TV's settings. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun HomeSetupButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color(0x33FFFFFF), contentColor = Color.White,
+            focusedContainerColor = Color.White, focusedContentColor = Color.Black,
+            pressedContainerColor = Color.White, pressedContentColor = Color.Black
+        ),
+        modifier = modifier
+    ) {
+        Text(
+            stringResource(R.string.launcher_apps_and_settings), fontSize = 13.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
     }
 }

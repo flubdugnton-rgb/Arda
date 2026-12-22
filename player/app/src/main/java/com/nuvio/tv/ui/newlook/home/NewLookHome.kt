@@ -628,6 +628,8 @@ internal fun NewLookHomeContent(
     // If a row disappears while focused (a catalog that failed and was dropped), focus goes to the row now in its place.
     val focusedRowLoading = rows.firstOrNull { it.key == focusedRowKey }?.onlyPlaceholders == true
     var lastRowIndex by remember { mutableIntStateOf(0) }
+    /** The app tile last focused: uninstalled, its neighbour takes over. */
+    var lastApp by remember { mutableStateOf<String?>(null) }
     var wasLoading by remember(focusedRowKey) { mutableStateOf(focusedRowLoading) }
     LaunchedEffect(focusedRowKey, focusedRowLoading, rows) {
         val key = focusedRowKey ?: return@LaunchedEffect
@@ -639,6 +641,8 @@ internal fun NewLookHomeContent(
         }
         when {
             index < 0 && rows.isNotEmpty() -> focusRow(lastRowIndex.coerceAtMost(rows.lastIndex))
+            index >= 0 && rows[index].kind == RowKind.APPS && lastApp != null && rows[index].items.none { it.key == lastApp } ->
+                focusRow(index, (cols[key] ?: 0).coerceIn(0, rows[index].items.lastIndex))
             // The skeleton's removal may already have cleared focusedCard; only another row having focus rules it out.
             wasLoading && !focusedRowLoading && (focusedCard == null || focusedCard?.first == key) -> {
                 val row = rows[index]
@@ -655,6 +659,7 @@ internal fun NewLookHomeContent(
 
     // First focus: the window's Watch Now, or wherever Home was left.
     var initialFocusDone by remember { mutableStateOf(false) }
+    var waitingForHero by remember { mutableStateOf(false) }
     val contentReady = slides.isNotEmpty() || rows.isNotEmpty()
     LaunchedEffect(contentReady) {
         if (!contentReady || initialFocusDone) return@LaunchedEffect
@@ -662,7 +667,16 @@ internal fun NewLookHomeContent(
         val savedRow = memory.rowKey?.let { key -> rows.indexOfFirst { it.key == key } } ?: -1
         if (memory.area == HomeArea.ROWS && savedRow >= 0) focusRow(savedRow)
         else if (slides.isNotEmpty()) focusHero(memory.heroButton)
-        else focusRow(0)
+        else {
+            waitingForHero = true
+            focusRow(0)
+        }
+    }
+    // The catalogs came after the page had to open without them (slow Wi-Fi at power-on): to the top, unless the
+    // remote has been used since.
+    LaunchedEffect(slides.isNotEmpty()) {
+        if (slides.isNotEmpty() && waitingForHero && initialFocusDone) focusHero(0)
+        if (slides.isNotEmpty()) waitingForHero = false
     }
 
     // Sidebar's Home pressed while on Home: back to the top.
@@ -673,7 +687,7 @@ internal fun NewLookHomeContent(
             seenScrollToTop = scrollToTop
             cols.clear()
             rowStates.values.forEach { it.scrollToItem(0) }
-            focusHero(0)
+            if (slides.isNotEmpty()) focusHero(0) else focusRow(0, 0)
         }
     }
 
@@ -942,6 +956,7 @@ internal fun NewLookHomeContent(
             .focusGroup()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                waitingForHero = false
                 if (chrome?.topBarFocused == true || cwOptions != null) return@onPreviewKeyEvent false
                 if (heroHasFocus) {
                     when (event.key.forLayout(rtl)) {
@@ -1039,6 +1054,12 @@ internal fun NewLookHomeContent(
                         menuOnTop = menuOnTop,
                         hideMenu = hideMenu,
                         drop = { pageDrop },
+                        // Its picture runs on under the rows, but the list drops it once its own space has gone by.
+                        fade = {
+                            if (listState.firstVisibleItemIndex > 0) 0f
+                            else (1f - listState.firstVisibleItemScrollOffset / headerHeightPx.toFloat()).coerceIn(0f, 1f)
+                        },
+                        notice = uiState.error,
                         heroButton = if (heroHasFocus) heroButton else null,
                         watchFocus = watchFocus,
                         moreFocus = moreFocus,
@@ -1110,6 +1131,7 @@ internal fun NewLookHomeContent(
                                 cols[row.key] = index
                                 memory.cols[row.key] = index
                                 focusedCard = row.key to item.key
+                                if (row.kind == RowKind.APPS) lastApp = item.key
                                 loadDetails(item.metaPreview)
                                 loadDetails(row.items.getOrNull(index + 1)?.metaPreview)
                                 maybeLoadMore(source, row, index)
@@ -1325,6 +1347,9 @@ private fun HeroBlock(
     menuOnTop: Boolean,
     hideMenu: Boolean,
     drop: () -> Float,
+    fade: () -> Float,
+    /** What went wrong, when there is nothing to feature. */
+    notice: String?,
     heroButton: Int?,
     watchFocus: FocusRequester,
     moreFocus: FocusRequester,
@@ -1398,6 +1423,7 @@ private fun HeroBlock(
                             )
                             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -dropPx) }
                         }
+                        .graphicsLayer { alpha = fade() }
                         .onFocusChanged { if (!it.hasFocus) onHeroFocus(false, 0) }
                 } else {
                     Modifier
@@ -1411,6 +1437,9 @@ private fun HeroBlock(
                     NewLookLayout.EdgeHeroHeight - NewLookLayout.RowsTopEdge + NewLookLayout.EdgeHeroTextAboveRows
                 } else 20.dp
             )
+        }
+        if (slides.isEmpty() && notice != null) {
+            Text(notice, color = Color(0xFFB8B8B8), fontSize = 15.sp, modifier = Modifier.align(Alignment.Center))
         }
         // After the window: an edge-to-edge hero runs under the bar.
         if (topBar != null) {

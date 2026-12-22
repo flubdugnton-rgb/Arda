@@ -110,22 +110,28 @@ internal fun AppTile(
 ) {
     val pkg = (item.payload as? ModernPayload.App)?.pkg ?: return
     NewLookCard(width, height, onClick, onLongClick, onFocusChanged, modifier) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF2A2A2E)), contentAlignment = Alignment.Center) {
-            if (pkg == SETUP_TILE) {
-                Icon(Icons.Filled.Settings, contentDescription = item.title, tint = Color.White, modifier = Modifier.size(34.dp))
-            } else {
-                val context = LocalContext.current
-                val apps = remember(context) { installedApps(context) }
-                val revision by apps.revision.collectAsState()
-                val art by produceState<AppArt?>(null, pkg, revision) { value = apps.artOf(pkg) }
-                art?.let {
-                    Image(
-                        bitmap = it.image,
-                        contentDescription = item.title,
-                        contentScale = ContentScale.Fit,
-                        modifier = if (it.isBanner) Modifier.fillMaxSize() else Modifier.size(height * 0.62f)
-                    )
-                }
+        AppArtwork(pkg, item.title, height)
+    }
+}
+
+/** An app's TV banner, or its icon on a plain tile when it has none. */
+@Composable
+internal fun AppArtwork(pkg: String, label: String, height: Dp) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF2A2A2E)), contentAlignment = Alignment.Center) {
+        if (pkg == SETUP_TILE) {
+            Icon(Icons.Filled.Settings, contentDescription = label, tint = Color.White, modifier = Modifier.size(34.dp))
+        } else {
+            val context = LocalContext.current
+            val apps = remember(context) { installedApps(context) }
+            val revision by apps.revision.collectAsState()
+            val art by produceState<AppArt?>(null, pkg, revision) { value = apps.artOf(pkg) }
+            art?.let {
+                Image(
+                    bitmap = it.image,
+                    contentDescription = label,
+                    contentScale = ContentScale.Fit,
+                    modifier = if (it.isBanner) Modifier.fillMaxSize() else Modifier.size(height * 0.62f)
+                )
             }
         }
     }

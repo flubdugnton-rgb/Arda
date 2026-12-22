@@ -11,4 +11,6 @@
     <string name="launcher_helper_turn_on">Turn on</string>
     <string name="launcher_helper_on">On</string>
     <string name="launcher_open_failed">Couldn\'t open it</string>
+    <string name="launcher_install_failed">Couldn\'t install it</string>
+    <string name="launcher_apps_and_settings">Apps and TV settings</string>
 </resources>

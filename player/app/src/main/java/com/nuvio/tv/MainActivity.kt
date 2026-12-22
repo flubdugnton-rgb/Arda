@@ -11,6 +11,8 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -85,6 +87,8 @@ import com.nuvio.tv.core.deeplink.DeepLinkParser
 import com.nuvio.tv.core.player.PlayerWindowBackdrop
 import com.nuvio.tv.core.launcher.LauncherAccess
 import com.nuvio.tv.launcher.ArdaHome
+import com.nuvio.tv.launcher.HomeSetupActivity
+import com.nuvio.tv.launcher.OpenWindows
 import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.core.sync.ProfileSyncService
 import com.nuvio.tv.core.sync.StartupSyncService
@@ -292,6 +296,8 @@ open class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         isFirstResumeAfterCreate = true
+        OpenWindows.add(this)
+        if (isHomeScreen) OpenWindows.closeAllBut(this)
         window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
 
         // Wire the Activity-level launcher to the tracker
@@ -319,6 +325,10 @@ open class MainActivity : ComponentActivity() {
         captureDeepLinkIntent(intent)
 
         setContent {
+            // First, so every other Back handler goes before it: Back never closes the TV's home screen. Before a
+            // profile is open (sign-in, a PIN that can't be checked offline) it leads to the apps and TV settings.
+            var beforeProfile by remember { mutableStateOf(false) }
+            BackHandler(enabled = isHomeScreen) { if (beforeProfile) openHomeSetup() }
             var hasSelectedProfileThisSession by rememberSaveable { mutableStateOf(false) }
             var startupSession by remember { mutableIntStateOf(0) }
             // Triggered immediately on profile click (before system confirms selection).
@@ -402,6 +412,26 @@ open class MainActivity : ComponentActivity() {
                 // Also from storage: the server's answer comes late, or never when offline, and until then a profile
                 // with a PIN used to open without it.
                 fromServer || activeProfileLocked == true
+            }
+
+            // Another window of the app (opened by its icon) may switch the profile: this one then asks again, rather
+            // than show the new profile without its PIN.
+            var ownProfileId by rememberSaveable { mutableStateOf<Int?>(null) }
+            LaunchedEffect(hasSelectedProfileThisSession) {
+                if (!hasSelectedProfileThisSession) {
+                    ownProfileId = null
+                    return@LaunchedEffect
+                }
+                profileDataStore.activeProfileId.collect { id ->
+                    val own = ownProfileId
+                    ownProfileId = id
+                    if (own != null && own != id) {
+                        startupSession++
+                        splashTriggered = false
+                        profileSwitchedManually = true
+                        hasSelectedProfileThisSession = false
+                    }
+                }
             }
 
             val opensLastProfile = isHomeScreen && !profileSwitchedManually
@@ -683,7 +713,7 @@ open class MainActivity : ComponentActivity() {
                     ) {
                         startupDestination = StartupDestination.Setup
                         AuthQrSignInScreen(
-                            onBackPress = { if (!isHomeScreen) finish() },
+                            onBackPress = { if (isHomeScreen) openHomeSetup() else finish() },
                             onContinue = {
                                 lifecycleScope.launch {
                                     val shouldRunRemoteOnboardingSync =
@@ -1066,7 +1096,7 @@ open class MainActivity : ComponentActivity() {
                         if (!confirmExitEnabled || backPressedOnce) {
                             finishAffinity()
                             finishAndRemoveTask()
-                            if (confirmExitEnabled) {
+                            if (confirmExitEnabled && !OpenWindows.homeIsOpen()) {
                                 // Kill the process to free RAM on low-memory devices.
                                 android.os.Process.killProcess(android.os.Process.myPid())
                             }
@@ -1169,6 +1199,16 @@ open class MainActivity : ComponentActivity() {
         } 
     }
 
+                    val waitsBeforeProfile = startupDestination == StartupDestination.ProfileSelection ||
+                        startupDestination == StartupDestination.Setup
+                    androidx.compose.runtime.SideEffect { beforeProfile = waitsBeforeProfile }
+                    if (isHomeScreen && waitsBeforeProfile) {
+                        com.nuvio.tv.launcher.HomeSetupButton(
+                            onClick = ::openHomeSetup,
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(24.dp)
+                        )
+                    }
+
                     LaunchedEffect(startupDestination, startupLoadingState) {
                         if (startupDestination == StartupDestination.Content) {
                             startupLoadingState.complete = true
@@ -1249,6 +1289,8 @@ open class MainActivity : ComponentActivity() {
         captureDeepLinkIntent(intent)
         captureLaunchIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            OpenWindows.closeAllBut(this)
+            if (externalPlaybackTracker.autoNextOverlay.value != null) externalPlaybackTracker.dismissAutoNextOverlay()
             homePresses.value = (homePresses.value.first + 1) to !stopped
         }
     }
@@ -1298,7 +1340,11 @@ open class MainActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    private fun openHomeSetup() = startActivity(Intent(this, HomeSetupActivity::class.java))
+
     override fun onStart() {
+        // The window on screen gets the external player's result, whichever was made last.
+        externalPlaybackTracker.activityLauncher = externalPlayerLauncher
         // Returning from an external player: raise the auto-next loader before the player's
         // result is dispatched and before the window repaints, so the transition shows the
         // loader instantly with no episode-list flash. No-op unless a series episode is being
@@ -1321,6 +1367,7 @@ open class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        OpenWindows.remove(this)
         PluginRuntimeHooks.onActivityDestroy(this)
     }
 }

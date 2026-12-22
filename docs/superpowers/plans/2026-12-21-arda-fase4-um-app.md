@@ -11,4 +11,6 @@
 - [x] `core/launcher/HomeButtonHelper.kt` + `launcher/HomeSetupActivity.kt`; the helper targets the app (version 2).
 - [x] CI builds the helper, bundles it, and drops the old Arda Home app (kept on branch `fase3-nuvio`).
 
+**Known limit:** with "edge-to-edge hero" turned off, Continue Watching still only peeks onto the first screen.
+
 **To check on the TV:** start-up time and memory on weaker TVs, power-on without Wi-Fi, Home during playback.
